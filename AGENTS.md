@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+- ICATRIX PARTNERS is a standalone TanStack Start + Lovable Cloud application; never integrate with or modify the main ICATRIX codebase or database, because commercial isolation is a hard business requirement.
+- Financial truth lives in PostgreSQL functions, immutable ledger rows and authenticated server functions; the browser only displays results, because client-supplied amounts are untrusted.
+- Keep roles in `user_roles` and scope every sensitive table with RLS, including team membership, because partner and leadership data must remain isolated.
+- External billing enters only through authenticated public server routes with idempotent event processing, because the main product remains independent and duplicate events must not duplicate commissions.
+

@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797890059091,
+      "tag": "0000_create_partner_platform_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797890130296,
+      "tag": "0001_add_dashboard_metrics_and_storage_security",
+      "breakpoints": true
+    }
+  ]
+}
