@@ -48,10 +48,10 @@ ALTER TABLE public.partner_financial_debts ENABLE ROW LEVEL SECURITY;
 CREATE OR REPLACE FUNCTION public.block_withdrawal_with_financial_debt()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$
 BEGIN
-  IF (TG_OP='INSERT' OR NEW.status='paid') AND EXISTS (
-    SELECT 1 FROM public.partner_financial_debts
-    WHERE partner_id=NEW.partner_id AND status='pending'
-  ) OR EXISTS (SELECT 1 FROM public.partner_financial_holds WHERE partner_id=NEW.partner_id AND status='pending') THEN
+  IF (TG_OP='INSERT' OR NEW.status='paid') AND (
+    EXISTS (SELECT 1 FROM public.partner_financial_debts WHERE partner_id=NEW.partner_id AND status='pending')
+    OR EXISTS (SELECT 1 FROM public.partner_financial_holds WHERE partner_id=NEW.partner_id AND status='pending')
+  ) THEN
     RAISE EXCEPTION 'Saque bloqueado: existe estorno pendente de conciliação financeira';
   END IF;
   RETURN NEW;
