@@ -29,6 +29,13 @@
       "when": 1797907691837,
       "tag": "0003_validate_public_referral_attribution",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797960000000,
+      "tag": "0006_create_crm_opportunity_from_referral",
+      "breakpoints": true
     }
   ]
 }
