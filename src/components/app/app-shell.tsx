@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { Link, Navigate, useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { BarChart3, BookOpen, CheckCircle2, ChevronRight, CircleDollarSign, FileText, FolderDown, LayoutDashboard, LogOut, Menu, Megaphone, Network, Settings2, ShieldCheck, UserRound, UsersRound, XCircle, Clock3 } from "lucide-react";
@@ -14,14 +16,22 @@ import { LoadingScreen } from "@/components/app/ui";
 const navigation = [
   { to: "/painel", label: "Visão geral", icon: LayoutDashboard },
   { to: "/indicacoes", label: "Links e indicações", icon: Network },
+  { to: "/crm", label: "CRM comercial", icon: UsersRound },
+  { to: "/financeiro", label: "Financeiro", icon: CircleDollarSign },
+  { to: "/perfil", label: "Meu perfil", icon: UserRound },
+  { to: "/universidade", label: "Universidade", icon: BookOpen },
+  { to: "/materiais", label: "Materiais", icon: FolderDown },
+  { to: "/equipe", label: "Equipe", icon: UsersRound },
+  { to: "/campanhas", label: "Campanhas", icon: Megaphone },
 ] as const;
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
   const { isAdmin } = useAuth();
+  const pending = useQuery({ queryKey: ["admin-pending-count"], enabled: isAdmin, queryFn: async () => { const { count, error } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending"); if (error) throw error; return count ?? 0; }, refetchInterval: 60000 });
   return <nav className="grid gap-1" aria-label="Menu do portal">
     {navigation.map((item) => <Link key={item.to} to={item.to} onClick={onNavigate} className={cn("flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground", location.pathname === item.to && "bg-sidebar-accent text-sidebar-foreground")}><item.icon className="size-[18px]" />{item.label}</Link>)}
-    {isAdmin && <div className="mt-4 border-t border-sidebar-border pt-4 px-3 text-xs leading-5 text-sidebar-foreground/55">A área administrativa será liberada após a conclusão dos módulos operacionais.</div>}
+    {isAdmin && <Link to="/admin" onClick={onNavigate} className={cn("flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent", location.pathname.startsWith("/admin") && "bg-sidebar-accent text-sidebar-foreground")}><ShieldCheck className="size-[18px]"/>Administração{(pending.data ?? 0) > 0 && <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-destructive-foreground">{pending.data}</span>}</Link>}
   </nav>;
 }
 
