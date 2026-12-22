@@ -39,7 +39,7 @@ export const Route = createFileRoute("/api/public/icatrix-billing-bridge")({
         try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
         const parsed = z.object({
           eventId: z.string().min(3).max(255),
-          eventType: z.string().min(3).max(120),
+          eventType: z.enum(["invoice.paid", "invoice.payment_refunded", "charge.refunded", "charge.dispute.created", "charge.dispute.closed"]),
           payload: z.record(z.string(), z.unknown()),
         }).strict().safeParse(body);
         if (!parsed.success) return Response.json({ error: "Invalid event" }, { status: 400 });
