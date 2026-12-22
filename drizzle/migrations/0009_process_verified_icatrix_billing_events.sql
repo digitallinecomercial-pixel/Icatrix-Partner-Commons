@@ -165,6 +165,7 @@ BEGIN
   IF v_invoice->>'id' IS NULL OR v_invoice->>'status' IS DISTINCT FROM 'paid'
      OR coalesce(v_invoice->>'paid_out_of_band','false') = 'true'
      OR v_financial->>'status' IS DISTINCT FROM 'verified'
+     OR v_financial->>'livemode' IS DISTINCT FROM 'true'
      OR v_email !~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
      OR v_code !~ '^ICX-[A-Z0-9]{8}$'
      OR v_customer IS NULL OR v_customer !~ '^cus_[A-Za-z0-9]+$'
