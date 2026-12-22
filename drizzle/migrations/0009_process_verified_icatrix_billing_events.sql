@@ -22,6 +22,7 @@ CREATE OR REPLACE FUNCTION public.process_icatrix_billing_event(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   v_inbox uuid;
+  v_existing_status text;
   v_stripe jsonb;
   v_invoice jsonb;
   v_reconciliation jsonb;
@@ -67,7 +68,13 @@ BEGIN
   ON CONFLICT (source_event_id) DO NOTHING
   RETURNING id INTO v_inbox;
   IF v_inbox IS NULL THEN
-    RETURN jsonb_build_object('status','duplicate');
+    SELECT id,status INTO v_inbox,v_existing_status
+      FROM public.icatrix_billing_inbox WHERE source_event_id=p_event_id FOR UPDATE;
+    IF v_existing_status IN ('processed','needs_review') THEN
+      RETURN jsonb_build_object('status','duplicate');
+    END IF;
+    UPDATE public.icatrix_billing_inbox SET event_type=p_event_type,payload=p_payload,
+      status='received',error=NULL,processed_at=NULL WHERE id=v_inbox;
   END IF;
 
   IF p_event_type IN ('charge.refunded','invoice.payment_refunded','charge.dispute.created','charge.dispute.closed') THEN
