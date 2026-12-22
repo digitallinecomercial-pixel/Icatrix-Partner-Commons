@@ -1,5 +1,21 @@
 -- Process an ICATRIX-signed invoice event only when Stripe net proceeds and exact
 -- referral identity have been independently reconciled by the main billing service.
+CREATE TABLE IF NOT EXISTS public.icatrix_billing_payments (
+  invoice_id text PRIMARY KEY,
+  charge_ids jsonb NOT NULL,
+  balance_transaction_ids jsonb NOT NULL,
+  gross_amount_cents bigint NOT NULL CHECK (gross_amount_cents > 0),
+  net_received_cents bigint NOT NULL CHECK (net_received_cents > 0),
+  tax_cents bigint NOT NULL CHECK (tax_cents >= 0),
+  eligible_amount_cents bigint NOT NULL CHECK (eligible_amount_cents > 0),
+  currency text NOT NULL,
+  commission_id uuid NOT NULL REFERENCES public.commissions(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON public.icatrix_billing_payments FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.icatrix_billing_payments TO service_role;
+ALTER TABLE public.icatrix_billing_payments ENABLE ROW LEVEL SECURITY;
+
 CREATE OR REPLACE FUNCTION public.process_icatrix_billing_event(
   p_event_id text, p_event_type text, p_payload jsonb
 ) RETURNS jsonb
@@ -15,6 +31,7 @@ DECLARE
   v_customer text;
   v_subscription_external text;
   v_currency text;
+  v_gross bigint;
   v_net bigint;
   v_tax bigint;
   v_eligible bigint;
@@ -61,7 +78,8 @@ BEGIN
   v_customer := coalesce(v_reconciliation->>'customerId', v_invoice->>'customer');
   v_subscription_external := coalesce(v_reconciliation->>'subscriptionId', v_invoice->>'subscription');
   v_currency := upper(coalesce(v_financial->>'currency',''));
-  v_gross := nullif(v_financial->>'grossAmountCents','')::bigint;\n  v_net := nullif(v_financial->>'netReceivedCents','')::bigint;
+  v_gross := nullif(v_financial->>'grossAmountCents','')::bigint;\n  v_gross := nullif(v_financial->>'grossAmountCents','')::bigint;
+  v_net := nullif(v_financial->>'netReceivedCents','')::bigint;
   v_tax := nullif(v_financial->>'taxCents','')::bigint;
   v_eligible := nullif(v_financial->>'eligibleAmountCents','')::bigint;
 
@@ -179,7 +197,9 @@ BEGIN
   ON CONFLICT(external_event_id) DO NOTHING
   RETURNING id INTO v_commission;
 
-  IF v_commission IS NOT NULL THEN
+  IF v_commission IS NULL THEN
+    SELECT id INTO v_commission FROM public.commissions WHERE external_event_id=v_commission_key;
+  ELSE
     INSERT INTO public.financial_ledger(
       partner_id,commission_id,entry_type,amount_cents,reason,external_event_id
     ) VALUES (
@@ -187,6 +207,14 @@ BEGIN
       'Comissão calculada sobre valor líquido conciliado pela Stripe',p_event_id
     );
   END IF;
+
+  INSERT INTO public.icatrix_billing_payments(
+    invoice_id,charge_ids,balance_transaction_ids,gross_amount_cents,net_received_cents,
+    tax_cents,eligible_amount_cents,currency,commission_id
+  ) VALUES (
+    v_invoice->>'id',v_financial->'chargeIds',v_financial->'balanceTransactionIds',
+    v_gross,v_net,v_tax,v_eligible,v_currency,v_commission
+  ) ON CONFLICT(invoice_id) DO NOTHING;
 
   UPDATE public.icatrix_billing_inbox SET status='processed',error=NULL,processed_at=now()
     WHERE id=v_inbox;
