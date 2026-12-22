@@ -14,6 +14,7 @@ import { LoadingScreen } from "@/components/app/ui";
 const navigation = [
   { to: "/painel", label: "Visão geral", icon: LayoutDashboard },
   { to: "/indicacoes", label: "Links e indicações", icon: Network },
+  { to: "/crm", label: "CRM comercial", icon: UsersRound },
 ] as const;
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
@@ -21,7 +22,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const { isAdmin } = useAuth();
   return <nav className="grid gap-1" aria-label="Menu do portal">
     {navigation.map((item) => <Link key={item.to} to={item.to} onClick={onNavigate} className={cn("flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground", location.pathname === item.to && "bg-sidebar-accent text-sidebar-foreground")}><item.icon className="size-[18px]" />{item.label}</Link>)}
-    {isAdmin && <div className="mt-4 border-t border-sidebar-border pt-4 px-3 text-xs leading-5 text-sidebar-foreground/55">A área administrativa será liberada após a conclusão dos módulos operacionais.</div>}
+    
   </nav>;
 }
 
