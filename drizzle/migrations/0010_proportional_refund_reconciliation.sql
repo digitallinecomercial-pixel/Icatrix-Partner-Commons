@@ -33,7 +33,7 @@ GRANT ALL ON public.partner_financial_debts TO service_role;
 ALTER TABLE public.partner_financial_debts ENABLE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE FUNCTION public.block_withdrawal_with_financial_debt()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$
 BEGIN
   IF (TG_OP='INSERT' OR NEW.status='paid') AND EXISTS (
     SELECT 1 FROM public.partner_financial_debts
@@ -43,7 +43,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 REVOKE EXECUTE ON FUNCTION public.block_withdrawal_with_financial_debt() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS withdrawals_block_financial_debt ON public.withdrawals;
 DROP TRIGGER IF EXISTS withdrawals_block_financial_debt_update ON public.withdrawals;
@@ -57,7 +57,7 @@ CREATE TRIGGER withdrawals_block_financial_debt_update
 CREATE OR REPLACE FUNCTION public.process_icatrix_billing_refund(
   p_event_id text, p_inbox_id uuid, p_payload jsonb
 ) RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$$
 DECLARE
   v_charge jsonb := p_payload->'stripeEventData'->'object';
   v_refund_data jsonb := p_payload->'reconciliation'->'refund';
