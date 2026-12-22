@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { Link, Navigate, useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { BarChart3, BookOpen, CheckCircle2, ChevronRight, CircleDollarSign, FileText, FolderDown, LayoutDashboard, LogOut, Menu, Megaphone, Network, Settings2, ShieldCheck, UserRound, UsersRound, XCircle, Clock3 } from "lucide-react";
@@ -26,9 +28,10 @@ const navigation = [
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
   const { isAdmin } = useAuth();
+  const pending = useQuery({ queryKey: ["admin-pending-count"], enabled: isAdmin, queryFn: async () => { const { count, error } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending"); if (error) throw error; return count ?? 0; }, refetchInterval: 60000 });
   return <nav className="grid gap-1" aria-label="Menu do portal">
     {navigation.map((item) => <Link key={item.to} to={item.to} onClick={onNavigate} className={cn("flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground", location.pathname === item.to && "bg-sidebar-accent text-sidebar-foreground")}><item.icon className="size-[18px]" />{item.label}</Link>)}
-    {isAdmin && <><Link to="/admin" onClick={onNavigate} className={cn("flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent", location.pathname === "/admin" && "bg-sidebar-accent text-sidebar-foreground")}><ShieldCheck className="size-[18px]"/>Administração</Link><Link to="/admin/saques" onClick={onNavigate} className={cn("flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent", location.pathname === "/admin/saques" && "bg-sidebar-accent text-sidebar-foreground")}><CircleDollarSign className="size-[18px]"/>Revisão de saques</Link></>}
+    {isAdmin && <Link to="/admin" onClick={onNavigate} className={cn("flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent", location.pathname.startsWith("/admin") && "bg-sidebar-accent text-sidebar-foreground")}><ShieldCheck className="size-[18px]"/>Administração{(pending.data ?? 0) > 0 && <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-destructive-foreground">{pending.data}</span>}</Link>}
   </nav>;
 }
 
