@@ -32,7 +32,7 @@ BEGIN
     false,
     'Contato comercial solicitado pelo formulário público de indicação.'
   )
-  ON CONFLICT (partner_id, lower(establishment), lower(coalesce(city, '')))
+  ON CONFLICT (partner_id, (lower(establishment)), (lower(coalesce(city, ''))))
   DO NOTHING;
 
   SELECT id
