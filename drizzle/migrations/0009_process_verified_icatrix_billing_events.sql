@@ -16,6 +16,20 @@ REVOKE ALL ON public.icatrix_billing_payments FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.icatrix_billing_payments TO service_role;
 ALTER TABLE public.icatrix_billing_payments ENABLE ROW LEVEL SECURITY;
 
+CREATE OR REPLACE FUNCTION public.process_icatrix_billing_refund(
+  p_event_id text, p_inbox_id uuid, p_payload jsonb
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$
+BEGIN
+  UPDATE public.icatrix_billing_inbox SET status='needs_review',
+    error='Processador de reembolso proporcional ainda não instalado'
+    WHERE id=p_inbox_id;
+  RETURN jsonb_build_object('status','needs_review');
+END;
+$function$;
+REVOKE EXECUTE ON FUNCTION public.process_icatrix_billing_refund(text,uuid,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.process_icatrix_billing_refund(text,uuid,jsonb) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.process_icatrix_billing_event(
   p_event_id text, p_event_type text, p_payload jsonb
 ) RETURNS jsonb
