@@ -134,9 +134,7 @@ BEGIN
       FROM public.icatrix_billing_payments bp
       JOIN public.commissions c ON c.id=bp.commission_id
       WHERE (v_invoice_id IS NOT NULL AND bp.invoice_id=v_invoice_id)
-         OR (v_charge_id IS NOT NULL AND EXISTS (
-           SELECT 1 FROM jsonb_array_elements_text(bp.charge_ids) AS charge_id WHERE charge_id=v_charge_id
-         ))
+         OR (v_charge_id IS NOT NULL AND bp.charge_ids @> jsonb_build_array(v_charge_id))
       ORDER BY bp.created_at DESC LIMIT 1
       FOR UPDATE OF c;
     IF v_commission_id IS NOT NULL THEN
