@@ -46,8 +46,12 @@ END;
 $;
 REVOKE EXECUTE ON FUNCTION public.block_withdrawal_with_financial_debt() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS withdrawals_block_financial_debt ON public.withdrawals;
+DROP TRIGGER IF EXISTS withdrawals_block_financial_debt_update ON public.withdrawals;
 CREATE TRIGGER withdrawals_block_financial_debt
-  BEFORE INSERT OR UPDATE OF status ON public.withdrawals
+  BEFORE INSERT ON public.withdrawals
+  FOR EACH ROW EXECUTE FUNCTION public.block_withdrawal_with_financial_debt();
+CREATE TRIGGER withdrawals_block_financial_debt_update
+  BEFORE UPDATE OF status ON public.withdrawals
   FOR EACH ROW EXECUTE FUNCTION public.block_withdrawal_with_financial_debt();
 
 CREATE OR REPLACE FUNCTION public.process_icatrix_billing_refund(
