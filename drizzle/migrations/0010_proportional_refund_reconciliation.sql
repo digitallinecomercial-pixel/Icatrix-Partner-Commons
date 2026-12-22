@@ -63,6 +63,29 @@ CREATE TRIGGER withdrawals_block_financial_debt_update
   BEFORE UPDATE OF status ON public.withdrawals
   FOR EACH ROW EXECUTE FUNCTION public.block_withdrawal_with_financial_debt();
 
+CREATE OR REPLACE FUNCTION public.cancel_partner_pending_withdrawals(
+  p_partner_id uuid, p_reason text
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$
+DECLARE v_item record;
+BEGIN
+  FOR v_item IN
+    SELECT id,amount_cents FROM public.withdrawals
+    WHERE partner_id=p_partner_id AND status IN ('pending','approved')
+    FOR UPDATE
+  LOOP
+    UPDATE public.withdrawals SET status='cancelled',reviewed_at=now(),
+      rejection_reason=left(trim(p_reason),500)
+      WHERE id=v_item.id;
+    DELETE FROM public.withdrawal_items WHERE withdrawal_id=v_item.id;
+    INSERT INTO public.financial_ledger(partner_id,withdrawal_id,entry_type,amount_cents,reason)
+      VALUES(p_partner_id,v_item.id,'withdrawal_released',v_item.amount_cents,left(trim(p_reason),500));
+  END LOOP;
+END;
+$function$;
+REVOKE EXECUTE ON FUNCTION public.cancel_partner_pending_withdrawals(uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.cancel_partner_pending_withdrawals(uuid,text) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.process_icatrix_billing_refund(
   p_event_id text, p_inbox_id uuid, p_payload jsonb
 ) RETURNS jsonb
@@ -115,19 +138,8 @@ BEGIN
       INSERT INTO public.partner_financial_holds(event_id,partner_id,invoice_id,reason)
         VALUES(p_event_id,v_partner,v_invoice_id,'Evento Stripe de reembolso/disputa sem conciliação financeira completa')
         ON CONFLICT(event_id) DO NOTHING;
-      SELECT w.id,w.amount_cents INTO v_withdrawal,v_withdrawal_amount
-        FROM public.withdrawal_items wi JOIN public.withdrawals w ON w.id=wi.withdrawal_id
-        WHERE wi.commission_id=v_commission_id AND w.status IN ('pending','approved')
-        FOR UPDATE OF w;
-      IF v_withdrawal IS NOT NULL THEN
-        UPDATE public.withdrawals SET status='cancelled',reviewed_at=now(),
-          rejection_reason='Saque cancelado: reembolso Stripe aguardando conciliação'
-          WHERE id=v_withdrawal;
-        DELETE FROM public.withdrawal_items WHERE withdrawal_id=v_withdrawal;
-        INSERT INTO public.financial_ledger(partner_id,withdrawal_id,entry_type,amount_cents,reason)
-          VALUES(v_partner,v_withdrawal,'withdrawal_released',v_withdrawal_amount,
-            'Reserva liberada após reembolso Stripe pendente de conciliação');
-      END IF;
+      PERFORM public.cancel_partner_pending_withdrawals(v_partner,
+        'Saque cancelado: reembolso/disputa Stripe aguardando conciliação');
       UPDATE public.commissions SET status='blocked',
         reason='Reembolso Stripe recebido; conciliação proporcional pendente'
         WHERE id=v_commission_id AND status IN ('pending','eligible','approved');
@@ -166,19 +178,8 @@ BEGIN
       INSERT INTO public.partner_financial_holds(event_id,partner_id,invoice_id,reason)
         VALUES(p_event_id,v_partner,v_invoice_id,'Reembolso Stripe com divergência de conciliação')
         ON CONFLICT(event_id) DO NOTHING;
-      SELECT w.id,w.amount_cents INTO v_withdrawal,v_withdrawal_amount
-        FROM public.withdrawal_items wi JOIN public.withdrawals w ON w.id=wi.withdrawal_id
-        WHERE wi.commission_id=v_commission_id AND w.status IN ('pending','approved')
-        FOR UPDATE OF w;
-      IF v_withdrawal IS NOT NULL THEN
-        UPDATE public.withdrawals SET status='cancelled',reviewed_at=now(),
-          rejection_reason='Saque cancelado: divergência em reembolso Stripe'
-          WHERE id=v_withdrawal;
-        DELETE FROM public.withdrawal_items WHERE withdrawal_id=v_withdrawal;
-        INSERT INTO public.financial_ledger(partner_id,withdrawal_id,entry_type,amount_cents,reason)
-          VALUES(v_partner,v_withdrawal,'withdrawal_released',v_withdrawal_amount,
-            'Reserva liberada após divergência em reembolso Stripe');
-      END IF;
+      PERFORM public.cancel_partner_pending_withdrawals(v_partner,
+        'Saque cancelado: divergência em reembolso Stripe');
       UPDATE public.commissions SET status='blocked',
         reason='Reembolso Stripe com divergência; revisão financeira obrigatória'
         WHERE id=v_commission_id AND status IN ('pending','eligible','approved');
@@ -248,19 +249,8 @@ BEGIN
         VALUES(v_partner,v_refund_id,v_delta)
         ON CONFLICT(refund_id) DO NOTHING;
       ELSE
-        SELECT w.id,w.amount_cents INTO v_withdrawal,v_withdrawal_amount
-          FROM public.withdrawal_items wi JOIN public.withdrawals w ON w.id=wi.withdrawal_id
-          WHERE wi.commission_id=v_commission_id AND w.status IN ('pending','approved')
-          FOR UPDATE OF w;
-        IF v_withdrawal IS NOT NULL THEN
-          UPDATE public.withdrawals SET status='cancelled',reviewed_at=now(),
-            rejection_reason='Saque cancelado automaticamente após reembolso Stripe conciliado'
-            WHERE id=v_withdrawal;
-          DELETE FROM public.withdrawal_items WHERE withdrawal_id=v_withdrawal;
-          INSERT INTO public.financial_ledger(partner_id,withdrawal_id,entry_type,amount_cents,reason)
-            VALUES(v_partner,v_withdrawal,'withdrawal_released',v_withdrawal_amount,
-              'Reserva liberada após reversão proporcional de comissão');
-        END IF;
+        PERFORM public.cancel_partner_pending_withdrawals(v_partner,
+          'Saque cancelado após reembolso Stripe conciliado; solicitar novamente após revisão');
         UPDATE public.commissions SET
           amount_cents=greatest(0,v_original_amount-v_target_reversed),
           eligible_amount_cents=greatest(0,v_original_eligible-v_target_eligible),
