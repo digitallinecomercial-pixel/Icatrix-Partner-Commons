@@ -47,6 +47,13 @@ DECLARE
   v_commission_key text;
   v_count integer;
   v_error text;
+  v_refund_object jsonb;
+  v_invoice_id text;
+  v_charge_id text;
+  v_original_commission uuid;
+  v_refund_partner uuid;
+  v_withdrawal uuid;
+  v_withdrawal_amount bigint;
 BEGIN
   IF length(trim(coalesce(p_event_id,''))) < 3 OR length(p_event_id) > 255
      OR p_event_type NOT IN ('invoice.paid','invoice.payment_refunded','charge.refunded','charge.dispute.created','charge.dispute.closed')
@@ -63,8 +70,48 @@ BEGIN
   END IF;
 
   IF p_event_type <> 'invoice.paid' THEN
+    v_refund_object := p_payload->'stripeEventData'->'object';
+    IF p_event_type='invoice.payment_refunded' THEN
+      v_invoice_id := v_refund_object->>'id';
+    ELSE
+      v_invoice_id := coalesce(v_refund_object->>'invoice', v_refund_object->'invoice'->>'id');
+      v_charge_id := coalesce(v_refund_object->>'charge', v_refund_object->>'id');
+    END IF;
+    SELECT bp.commission_id, c.partner_id INTO v_original_commission, v_refund_partner
+      FROM public.icatrix_billing_payments bp
+      JOIN public.commissions c ON c.id=bp.commission_id
+      WHERE (v_invoice_id IS NOT NULL AND bp.invoice_id=v_invoice_id)
+         OR (v_charge_id IS NOT NULL AND EXISTS (
+           SELECT 1 FROM jsonb_array_elements_text(bp.charge_ids) AS charge_id
+           WHERE charge_id=v_charge_id
+         ))
+      ORDER BY bp.created_at DESC LIMIT 1
+      FOR UPDATE OF c;
+    IF v_original_commission IS NOT NULL THEN
+      SELECT w.id, w.amount_cents INTO v_withdrawal, v_withdrawal_amount
+        FROM public.withdrawal_items wi
+        JOIN public.withdrawals w ON w.id=wi.withdrawal_id
+        WHERE wi.commission_id=v_original_commission
+          AND w.status IN ('pending','approved')
+        FOR UPDATE OF w;
+      IF v_withdrawal IS NOT NULL THEN
+        UPDATE public.withdrawals SET status='cancelled', reviewed_at=now(),
+          rejection_reason='Saque cancelado automaticamente: reembolso/disputa Stripe aguardando conciliação'
+          WHERE id=v_withdrawal;
+        DELETE FROM public.withdrawal_items WHERE withdrawal_id=v_withdrawal;
+        INSERT INTO public.financial_ledger(
+          partner_id,withdrawal_id,entry_type,amount_cents,reason
+        ) VALUES (
+          v_refund_partner,v_withdrawal,'withdrawal_released',v_withdrawal_amount,
+          'Reserva liberada após evento Stripe de reembolso/disputa pendente de conciliação'
+        );
+      END IF;
+      UPDATE public.commissions SET status='blocked',
+        reason='Reembolso/disputa Stripe recebido; reversão proporcional em conciliação'
+        WHERE id=v_original_commission AND status IN ('pending','eligible','approved');
+    END IF;
     UPDATE public.icatrix_billing_inbox SET status='needs_review',
-      error='Reembolso ou disputa recebido; reversão proporcional exige conciliação da transação original e do saldo reservado'
+      error='Reembolso ou disputa recebido; comissão e saque pendente bloqueados quando identificados. Reversão proporcional requer conciliação.'
       WHERE id=v_inbox;
     RETURN jsonb_build_object('status','needs_review');
   END IF;
