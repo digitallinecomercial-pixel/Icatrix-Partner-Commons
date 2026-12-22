@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS public.icatrix_billing_payments (
   eligible_amount_cents bigint NOT NULL CHECK (eligible_amount_cents > 0),
   currency text NOT NULL,
   commission_id uuid NOT NULL REFERENCES public.commissions(id) ON DELETE RESTRICT,
+  original_commission_amount_cents bigint,
+  original_eligible_amount_cents bigint,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 REVOKE ALL ON public.icatrix_billing_payments FROM PUBLIC, anon, authenticated;
