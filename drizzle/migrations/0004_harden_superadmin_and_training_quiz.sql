@@ -10,19 +10,18 @@ AS $$
 DECLARE
   v_remaining integer;
 BEGIN
-  IF OLD.role = 'superadmin'::public.app_role
-     AND (TG_OP = 'DELETE' OR NEW.role IS DISTINCT FROM OLD.role) THEN
-    PERFORM pg_advisory_xact_lock(hashtext('icatrix-partners-superadmin-guard'));
-    SELECT count(*) INTO v_remaining
-    FROM public.user_roles
-    WHERE role = 'superadmin'::public.app_role
-      AND user_id <> OLD.user_id;
-
-    IF v_remaining = 0 THEN
-      RAISE EXCEPTION 'A plataforma precisa manter ao menos um superadministrador';
+  IF OLD.role = 'superadmin'::public.app_role THEN
+    IF TG_OP = 'DELETE' OR NEW.role IS DISTINCT FROM OLD.role THEN
+      PERFORM pg_advisory_xact_lock(hashtext('icatrix-partners-superadmin-guard'));
+      SELECT count(*) INTO v_remaining FROM public.user_roles
+      WHERE role = 'superadmin'::public.app_role AND user_id <> OLD.user_id;
+      IF v_remaining = 0 THEN
+        RAISE EXCEPTION 'A plataforma precisa manter ao menos um superadministrador';
+      END IF;
     END IF;
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
 $$;
 
@@ -123,7 +122,7 @@ BEGIN
   CROSS JOIN LATERAL jsonb_array_elements(t.quiz_questions) WITH ORDINALITY AS q(value, ordinality)
   WHERE t.id = p_training_id AND t.published;
 
-  IF v_questions IS NULL THEN
+  IF NOT EXISTS (SELECT 1 FROM public.trainings WHERE id = p_training_id AND published) THEN
     RAISE EXCEPTION 'Treinamento não encontrado';
   END IF;
 
