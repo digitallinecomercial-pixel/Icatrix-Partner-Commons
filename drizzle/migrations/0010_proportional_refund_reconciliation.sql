@@ -126,11 +126,13 @@ DECLARE
   v_withdrawal uuid;
   v_withdrawal_amount bigint;
   v_error text;
+  v_event_type text;
 BEGIN
+  SELECT event_type INTO v_event_type FROM public.icatrix_billing_inbox WHERE id=p_inbox_id;
   IF v_refund_data->>'status' IS DISTINCT FROM 'verified' OR v_refund_data->>'livemode' IS DISTINCT FROM 'true' THEN
-    v_invoice_id := CASE WHEN p_event_type='invoice.payment_refunded' THEN v_charge->>'id' ELSE coalesce(v_charge->>'invoice',v_charge->'invoice'->>'id') END;
+    v_invoice_id := CASE WHEN v_event_type='invoice.payment_refunded' THEN v_charge->>'id' ELSE coalesce(v_charge->>'invoice',v_charge->'invoice'->>'id') END;
     v_charge_id := coalesce(v_charge->>'charge',v_charge->>'id');
-    IF p_event_type='invoice.payment_refunded' AND EXISTS (
+    IF v_event_type='invoice.payment_refunded' AND EXISTS (
       SELECT 1 FROM public.icatrix_billing_inbox prior
       WHERE prior.event_type='charge.refunded' AND prior.status='processed'
         AND prior.payload->'reconciliation'->'refund'->>'invoiceId'=v_invoice_id
