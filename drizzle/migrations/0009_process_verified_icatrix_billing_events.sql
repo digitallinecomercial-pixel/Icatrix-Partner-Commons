@@ -20,7 +20,9 @@ DECLARE
   v_eligible bigint;
   v_partner uuid;
   v_client uuid;
+  v_existing_customer text;
   v_subscription uuid;
+  v_subscription_client uuid;
   v_rule uuid;
   v_rate numeric(7,5);
   v_amount bigint;
@@ -94,7 +96,7 @@ BEGIN
   END IF;
 
   SELECT rc.id, rc.partner_id, rc.external_customer_id
-    INTO v_client, v_partner, v_customer
+    INTO v_client, v_partner, v_existing_customer
   FROM public.referred_clients rc
   JOIN public.profiles p ON p.id=rc.partner_id
   WHERE lower(trim(rc.email))=v_email
@@ -102,7 +104,7 @@ BEGIN
     AND p.status='approved'
   FOR UPDATE OF rc;
 
-  IF EXISTS (SELECT 1 FROM public.referred_clients other
+  IF (v_existing_customer IS NOT NULL AND v_existing_customer<>v_customer) OR EXISTS (SELECT 1 FROM public.referred_clients other
              WHERE other.external_customer_id=v_customer AND other.id<>v_client) THEN
     UPDATE public.icatrix_billing_inbox SET status='needs_review',
       error='Customer Stripe já está vinculado a outro lead'
@@ -113,11 +115,11 @@ BEGIN
   UPDATE public.referred_clients SET external_customer_id=v_customer, updated_at=now()
     WHERE id=v_client AND (external_customer_id IS NULL OR external_customer_id=v_customer);
 
-  SELECT id, referred_client_id INTO v_subscription, v_client
+  SELECT id, referred_client_id INTO v_subscription, v_subscription_client
     FROM public.subscriptions
     WHERE external_subscription_id=v_subscription_external
     FOR UPDATE;
-  IF v_subscription IS NOT NULL AND v_client IS DISTINCT FROM (
+  IF v_subscription IS NOT NULL AND v_subscription_client IS DISTINCT FROM (
     SELECT id FROM public.referred_clients WHERE lower(trim(email))=v_email
       AND partner_id=v_partner
   ) THEN
