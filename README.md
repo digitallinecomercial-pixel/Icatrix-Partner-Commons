@@ -1,14 +1,22 @@
-# Welcome to your Lovable project
+# Icatrix Partner Commons
+
+ICATRIX PARTNERS
+
+Construa integralmente a plataforma conforme o arquivo anexo "ICATRIX PARTNERS — MASTER BUILD COMMAND" (760 linhas). Siga todas as seções do arquivo como especificação completa do projeto, incluindo a regra de preservação absoluta do ICATRIX principal (aplicação independente, sem acessar ou modificar o repositório, Supabase, tabelas, RLS, autenticação, checkout ou Stripe do ICATRIX).
+
+Construa uma aplicação real e funcional, não um protótipo clicável.
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://icatrix-partner-commons.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/890a2c68-34b7-45d7-9f70-acf54d69fe93).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +28,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
