@@ -127,7 +127,7 @@ DECLARE
   v_withdrawal_amount bigint;
   v_error text;
 BEGIN
-  IF v_refund_data->>'status' IS DISTINCT FROM 'verified' THEN
+  IF v_refund_data->>'status' IS DISTINCT FROM 'verified' OR v_refund_data->>'livemode' IS DISTINCT FROM 'true' THEN
     v_invoice_id := CASE WHEN p_event_type='invoice.payment_refunded' THEN v_charge->>'id' ELSE coalesce(v_charge->>'invoice',v_charge->'invoice'->>'id') END;
     v_charge_id := coalesce(v_charge->>'charge',v_charge->>'id');
     IF p_event_type='invoice.payment_refunded' AND EXISTS (
