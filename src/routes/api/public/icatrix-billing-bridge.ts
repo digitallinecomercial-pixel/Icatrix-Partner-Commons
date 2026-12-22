@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/public/icatrix-billing-bridge")({
         }).strict().safeParse(body);
         if (!parsed.success) return Response.json({ error: "Invalid event" }, { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin.rpc("accept_icatrix_billing_event", {
+        const { data, error } = await supabaseAdmin.rpc("process_icatrix_billing_event", {
           p_event_id: parsed.data.eventId,
           p_event_type: parsed.data.eventType,
           p_payload: parsed.data.payload,
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/api/public/icatrix-billing-bridge")({
           return Response.json({ error: "Could not persist event" }, { status: 500 });
         }
         const status = typeof data === "object" && data !== null && "status" in data ? data.status : "failed";
-        return Response.json({ received: true, status }, { status: 202 });
+        return Response.json({ received: status !== "failed", status }, { status: status === "failed" ? 500 : 202 });
       },
     },
   },
