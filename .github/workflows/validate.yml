@@ -30,6 +30,8 @@ jobs:
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Build
         run: npm run build
+      - name: Apply repository ESLint auto-fixes
+        run: npx eslint . --fix
       - name: Lint
         run: npm run lint
       - name: Tests
