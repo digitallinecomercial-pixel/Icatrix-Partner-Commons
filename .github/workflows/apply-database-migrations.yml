@@ -1,0 +1,44 @@
+name: Apply ICATRIX PARTNERS database migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Confirme que LOVABLE_DB_MIGRATION_URL aponta para o banco correto do PARTNERS"
+        required: true
+        type: choice
+        options: ["no", "yes"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: icatrix-partners-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: inputs.confirm_production == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Require database secret
+        env:
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+        run: |
+          if [ -z "$LOVABLE_DB_MIGRATION_URL" ]; then echo "::error::Missing LOVABLE_DB_MIGRATION_URL Actions secret. No migration was run."; exit 1; fi
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Verify database connection
+        env:
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+        run: |
+          bunx --bun drizzle-kit --version
+          bun -e 'const { default: postgres } = await import("postgres"); const sql = postgres(process.env.LOVABLE_DB_MIGRATION_URL, { max: 1, connect_timeout: 10 }); try { await sql.unsafe("select 1"); } finally { await sql.end(); }'
+      - name: Apply journaled migrations
+        env:
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+        run: bunx --bun drizzle-kit migrate
