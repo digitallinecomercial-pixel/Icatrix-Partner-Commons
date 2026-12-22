@@ -13,6 +13,7 @@ import { LoadingScreen } from "@/components/app/ui";
 
 const navigation = [
   { to: "/painel", label: "Visão geral", icon: LayoutDashboard },
+  { to: "/indicacoes", label: "Links e indicações", icon: Network },
 ] as const;
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {

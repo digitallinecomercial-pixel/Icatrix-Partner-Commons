@@ -14,7 +14,8 @@
 
 ## Pendente — interrompido por falta de créditos do workspace
 - [ ] Telas e operações de CRM e atividades
-- [ ] Telas de indicações, QR Code e atribuição pública
+- [x] Telas de indicações, QR Code e atribuição pública
+- [ ] Verificação desta etapa: testes de indicação, acesso público e portal autenticado
 - [ ] Telas financeiras e solicitação de saque
 - [ ] Universidade interativa, avaliações e biblioteca com downloads
 - [ ] Equipes, campanhas e relatórios no portal
