@@ -253,9 +253,6 @@ BEGIN
     RETURN jsonb_build_object('status','needs_review');
   END IF;
 
-  UPDATE public.referred_clients SET external_customer_id=v_customer, updated_at=now()
-    WHERE id=v_client AND (external_customer_id IS NULL OR external_customer_id=v_customer);
-
   SELECT id, referred_client_id, external_customer_id INTO v_subscription, v_subscription_client, v_subscription_customer
     FROM public.subscriptions
     WHERE external_subscription_id=v_subscription_external
@@ -266,6 +263,9 @@ BEGIN
       WHERE id=v_inbox;
     RETURN jsonb_build_object('status','needs_review');
   END IF;
+
+  UPDATE public.referred_clients SET external_customer_id=v_customer, updated_at=now()
+    WHERE id=v_client AND (external_customer_id IS NULL OR external_customer_id=v_customer);
 
   IF v_subscription IS NULL THEN
     INSERT INTO public.subscriptions(
