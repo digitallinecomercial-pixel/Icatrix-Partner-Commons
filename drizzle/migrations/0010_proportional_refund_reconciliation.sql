@@ -19,6 +19,19 @@ REVOKE ALL ON public.icatrix_billing_refunds FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.icatrix_billing_refunds TO service_role;
 ALTER TABLE public.icatrix_billing_refunds ENABLE ROW LEVEL SECURITY;
 
+CREATE TABLE public.partner_financial_holds (
+  event_id text PRIMARY KEY,
+  partner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  invoice_id text,
+  reason text NOT NULL,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','resolved')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+REVOKE ALL ON public.partner_financial_holds FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.partner_financial_holds TO service_role;
+ALTER TABLE public.partner_financial_holds ENABLE ROW LEVEL SECURITY;
+
 CREATE TABLE public.partner_financial_debts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   partner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
@@ -38,7 +51,7 @@ BEGIN
   IF (TG_OP='INSERT' OR NEW.status='paid') AND EXISTS (
     SELECT 1 FROM public.partner_financial_debts
     WHERE partner_id=NEW.partner_id AND status='pending'
-  ) THEN
+  ) OR EXISTS (SELECT 1 FROM public.partner_financial_holds WHERE partner_id=NEW.partner_id AND status='pending') THEN
     RAISE EXCEPTION 'Saque bloqueado: existe estorno pendente de conciliação financeira';
   END IF;
   RETURN NEW;
@@ -91,7 +104,7 @@ DECLARE
   v_error text;
 BEGIN
   IF v_refund_data->>'status' IS DISTINCT FROM 'verified' THEN
-    v_invoice_id := coalesce(v_charge->>'invoice',v_charge->'invoice'->>'id');
+    v_invoice_id := CASE WHEN p_event_type='invoice.payment_refunded' THEN v_charge->>'id' ELSE coalesce(v_charge->>'invoice',v_charge->'invoice'->>'id') END;
     v_charge_id := coalesce(v_charge->>'charge',v_charge->>'id');
     SELECT bp.commission_id,c.partner_id INTO v_commission_id,v_partner
       FROM public.icatrix_billing_payments bp
@@ -103,6 +116,9 @@ BEGIN
       ORDER BY bp.created_at DESC LIMIT 1
       FOR UPDATE OF c;
     IF v_commission_id IS NOT NULL THEN
+      INSERT INTO public.partner_financial_holds(event_id,partner_id,invoice_id,reason)
+        VALUES(p_event_id,v_partner,v_invoice_id,'Evento Stripe de reembolso/disputa sem conciliação financeira completa')
+        ON CONFLICT(event_id) DO NOTHING;
       SELECT w.id,w.amount_cents INTO v_withdrawal,v_withdrawal_amount
         FROM public.withdrawal_items wi JOIN public.withdrawals w ON w.id=wi.withdrawal_id
         WHERE wi.commission_id=v_commission_id AND w.status IN ('pending','approved')
@@ -145,8 +161,34 @@ BEGIN
      OR v_payload_currency IS DISTINCT FROM v_currency
      OR jsonb_typeof(v_refund_data->'refunds') IS DISTINCT FROM 'array'
      OR jsonb_array_length(v_refund_data->'refunds')=0 THEN
+    IF v_commission_id IS NULL AND v_invoice_id IS NOT NULL THEN
+      SELECT bp.commission_id,c.partner_id INTO v_commission_id,v_partner
+        FROM public.icatrix_billing_payments bp JOIN public.commissions c ON c.id=bp.commission_id
+        WHERE bp.invoice_id=v_invoice_id FOR UPDATE OF bp,c;
+    END IF;
+    IF v_commission_id IS NOT NULL THEN
+      INSERT INTO public.partner_financial_holds(event_id,partner_id,invoice_id,reason)
+        VALUES(p_event_id,v_partner,v_invoice_id,'Reembolso Stripe com divergência de conciliação')
+        ON CONFLICT(event_id) DO NOTHING;
+      SELECT w.id,w.amount_cents INTO v_withdrawal,v_withdrawal_amount
+        FROM public.withdrawal_items wi JOIN public.withdrawals w ON w.id=wi.withdrawal_id
+        WHERE wi.commission_id=v_commission_id AND w.status IN ('pending','approved')
+        FOR UPDATE OF w;
+      IF v_withdrawal IS NOT NULL THEN
+        UPDATE public.withdrawals SET status='cancelled',reviewed_at=now(),
+          rejection_reason='Saque cancelado: divergência em reembolso Stripe'
+          WHERE id=v_withdrawal;
+        DELETE FROM public.withdrawal_items WHERE withdrawal_id=v_withdrawal;
+        INSERT INTO public.financial_ledger(partner_id,withdrawal_id,entry_type,amount_cents,reason)
+          VALUES(v_partner,v_withdrawal,'withdrawal_released',v_withdrawal_amount,
+            'Reserva liberada após divergência em reembolso Stripe');
+      END IF;
+      UPDATE public.commissions SET status='blocked',
+        reason='Reembolso Stripe com divergência; revisão financeira obrigatória'
+        WHERE id=v_commission_id AND status IN ('pending','eligible','approved');
+    END IF;
     UPDATE public.icatrix_billing_inbox SET status='needs_review',
-      error='Pagamento original não localizado para reversão proporcional'
+      error='Pagamento original ou transações de reembolso não conciliadas; saque bloqueado quando identificado'
       WHERE id=p_inbox_id;
     RETURN jsonb_build_object('status','needs_review');
   END IF;
@@ -269,3 +311,24 @@ END;
 $function$;
 REVOKE EXECUTE ON FUNCTION public.resolve_partner_financial_debt(text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.resolve_partner_financial_debt(text,text) TO authenticated, service_role;
+
+
+CREATE OR REPLACE FUNCTION public.resolve_partner_financial_hold(
+  p_event_id text, p_reason text
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acesso restrito'; END IF;
+  IF length(trim(coalesce(p_reason,''))) < 10 OR length(p_reason) > 500 THEN
+    RAISE EXCEPTION 'Informe uma justificativa de conciliação';
+  END IF;
+  UPDATE public.partner_financial_holds SET status='resolved',resolved_at=now()
+    WHERE event_id=p_event_id AND status='pending';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Bloqueio financeiro pendente não encontrado'; END IF;
+  INSERT INTO public.audit_logs(actor_id,action,entity_type,entity_id,details)
+    VALUES(auth.uid(),'partner_financial_hold_resolved','partner_financial_hold',p_event_id,
+      jsonb_build_object('reason',left(trim(p_reason),500)));
+END;
+$function$;
+REVOKE EXECUTE ON FUNCTION public.resolve_partner_financial_hold(text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.resolve_partner_financial_hold(text,text) TO authenticated, service_role;
