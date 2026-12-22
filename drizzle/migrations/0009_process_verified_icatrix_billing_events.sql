@@ -332,7 +332,7 @@ BEGIN
   RETURNING id INTO v_commission;
 
   IF v_commission IS NULL THEN
-    SELECT id INTO v_commission FROM public.commissions WHERE external_event_id=v_commission_key;
+    SELECT id,amount_cents,eligible_amount_cents INTO v_commission,v_amount,v_eligible FROM public.commissions WHERE external_event_id=v_commission_key;
   ELSE
     INSERT INTO public.financial_ledger(
       partner_id,commission_id,entry_type,amount_cents,reason,external_event_id
