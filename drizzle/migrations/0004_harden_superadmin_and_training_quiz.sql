@@ -10,8 +10,8 @@ AS $$
 DECLARE
   v_remaining integer;
 BEGIN
-  IF OLD.role = 'superadmin'::public.app_role THEN
-    IF TG_OP = 'DELETE' OR NEW.role IS DISTINCT FROM OLD.role THEN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.role = 'superadmin'::public.app_role THEN
       PERFORM pg_advisory_xact_lock(hashtext('icatrix-partners-superadmin-guard'));
       SELECT count(*) INTO v_remaining FROM public.user_roles
       WHERE role = 'superadmin'::public.app_role AND user_id <> OLD.user_id;
@@ -19,8 +19,17 @@ BEGIN
         RAISE EXCEPTION 'A plataforma precisa manter ao menos um superadministrador';
       END IF;
     END IF;
+    RETURN OLD;
   END IF;
-  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+
+  IF OLD.role = 'superadmin'::public.app_role AND NEW.role IS DISTINCT FROM OLD.role THEN
+    PERFORM pg_advisory_xact_lock(hashtext('icatrix-partners-superadmin-guard'));
+    SELECT count(*) INTO v_remaining FROM public.user_roles
+    WHERE role = 'superadmin'::public.app_role AND user_id <> OLD.user_id;
+    IF v_remaining = 0 THEN
+      RAISE EXCEPTION 'A plataforma precisa manter ao menos um superadministrador';
+    END IF;
+  END IF;
   RETURN NEW;
 END;
 $$;
