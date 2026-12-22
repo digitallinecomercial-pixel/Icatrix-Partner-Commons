@@ -15,6 +15,13 @@
       "when": 1797890130296,
       "tag": "0001_add_dashboard_metrics_and_storage_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797907213435,
+      "tag": "0002_restrict_settings_and_material_downloads",
+      "breakpoints": true
     }
   ]
 }

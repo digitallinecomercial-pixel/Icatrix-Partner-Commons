@@ -22,3 +22,8 @@
 - [ ] Perfil, exportação e solicitações de privacidade pela interface
 - [ ] Testes críticos automatizados, browser, responsividade e build de produção
 - [ ] Relatório técnico final completo e instruções de publicação
+
+## Correções de segurança selecionadas
+- [x] Restringir leitura de configurações a administradores e regras permitidas para parceiros aprovados
+- [x] Restringir downloads a administradores ou parceiros aprovados com material publicado correspondente
+- [x] Verificar as políticas aplicadas, executar testes de acesso e atualizar os dois achados selecionados
