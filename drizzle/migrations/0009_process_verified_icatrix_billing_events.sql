@@ -40,6 +40,7 @@ DECLARE
   v_existing_customer text;
   v_subscription uuid;
   v_subscription_client uuid;
+  v_subscription_customer text;
   v_rule uuid;
   v_rate numeric(7,5);
   v_amount bigint;
@@ -148,7 +149,9 @@ BEGIN
      OR jsonb_typeof(v_financial->'balanceTransactionIds') IS DISTINCT FROM 'array'
      OR v_net IS NULL OR v_net <= 0 OR v_net > v_gross OR v_tax IS NULL OR v_tax < 0
      OR v_eligible IS NULL OR v_eligible <= 0 OR v_eligible <> v_net - v_tax
-     OR v_invoice->>'currency' IS DISTINCT FROM lower(v_currency) THEN
+     OR v_invoice->>'currency' IS DISTINCT FROM lower(v_currency)
+     OR v_invoice->>'customer' IS DISTINCT FROM v_customer
+     OR (v_invoice->>'subscription' IS NOT NULL AND v_invoice->>'subscription' IS DISTINCT FROM v_subscription_external) THEN
     UPDATE public.icatrix_billing_inbox SET status='needs_review',
       error='Identidade ou conciliação líquida incompleta; nenhuma comissão foi gerada'
       WHERE id=v_inbox;
@@ -188,10 +191,17 @@ BEGIN
   UPDATE public.referred_clients SET external_customer_id=v_customer, updated_at=now()
     WHERE id=v_client AND (external_customer_id IS NULL OR external_customer_id=v_customer);
 
-  SELECT id, referred_client_id INTO v_subscription, v_subscription_client
+  SELECT id, referred_client_id, external_customer_id INTO v_subscription, v_subscription_client, v_subscription_customer
     FROM public.subscriptions
     WHERE external_subscription_id=v_subscription_external
     FOR UPDATE;
+  IF v_subscription IS NOT NULL AND (v_subscription_client IS DISTINCT FROM v_client OR v_subscription_customer IS DISTINCT FROM v_customer) THEN
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Assinatura Stripe já vinculada a outro cliente ou customer'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+
   IF v_subscription IS NOT NULL AND v_subscription_client IS DISTINCT FROM (
     SELECT id FROM public.referred_clients WHERE lower(trim(email))=v_email
       AND partner_id=v_partner
