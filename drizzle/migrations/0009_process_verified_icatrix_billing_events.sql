@@ -74,6 +74,7 @@ DECLARE
   v_refund_partner uuid;
   v_withdrawal uuid;
   v_withdrawal_amount bigint;
+  v_pending_withdrawal record;
 BEGIN
   IF length(trim(coalesce(p_event_id,''))) < 3 OR length(p_event_id) > 255
      OR p_event_type NOT IN ('invoice.paid','invoice.payment_refunded','charge.refunded','charge.dispute.created','charge.dispute.closed')
@@ -247,6 +248,19 @@ BEGIN
             AND risk.payload->'stripeEventData'->'object'->>'id'=v_invoice->>'id')
       )
     ON CONFLICT(event_id) DO NOTHING;
+    FOR v_pending_withdrawal IN
+      SELECT id,amount_cents FROM public.withdrawals
+      WHERE partner_id=v_partner AND status IN ('pending','approved')
+      FOR UPDATE
+    LOOP
+      UPDATE public.withdrawals SET status='cancelled',reviewed_at=now(),
+        rejection_reason='Saque cancelado: evento de reembolso/disputa anterior ao pagamento'
+        WHERE id=v_pending_withdrawal.id;
+      DELETE FROM public.withdrawal_items WHERE withdrawal_id=v_pending_withdrawal.id;
+      INSERT INTO public.financial_ledger(partner_id,withdrawal_id,entry_type,amount_cents,reason)
+        VALUES(v_partner,v_pending_withdrawal.id,'withdrawal_released',v_pending_withdrawal.amount_cents,
+          'Reserva liberada após evento de reembolso/disputa anterior ao pagamento');
+    END LOOP;
     UPDATE public.icatrix_billing_inbox SET status='needs_review',
       error='Evento de reembolso/disputa anterior ao pagamento; comissão não gerada'
       WHERE id=v_inbox;
