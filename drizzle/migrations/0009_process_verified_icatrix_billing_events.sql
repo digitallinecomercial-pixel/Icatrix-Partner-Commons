@@ -214,6 +214,44 @@ BEGIN
     RETURN jsonb_build_object('status','needs_review');
   END IF;
 
+  -- Stripe may deliver a refund or dispute event before invoice.paid. Never
+  -- create a commission when a risk event for the same invoice/charge is already known.
+  IF EXISTS (
+    SELECT 1 FROM public.icatrix_billing_inbox risk
+    WHERE risk.event_type IN ('charge.refunded','invoice.payment_refunded','charge.dispute.created','charge.dispute.closed')
+      AND (
+        risk.payload->'stripeEventData'->'object'->>'id'=ANY(
+          ARRAY(SELECT jsonb_array_elements_text(v_financial->'chargeIds'))
+        )
+        OR risk.payload->'stripeEventData'->'object'->>'charge'=ANY(
+          ARRAY(SELECT jsonb_array_elements_text(v_financial->'chargeIds'))
+        )
+        OR (risk.event_type='invoice.payment_refunded'
+            AND risk.payload->'stripeEventData'->'object'->>'id'=v_invoice->>'id')
+      )
+  ) THEN
+    INSERT INTO public.partner_financial_holds(event_id,partner_id,invoice_id,reason)
+    SELECT risk.source_event_id,v_partner,v_invoice->>'id',
+      'Evento de reembolso/disputa chegou antes do pagamento; revisão financeira obrigatória'
+    FROM public.icatrix_billing_inbox risk
+    WHERE risk.event_type IN ('charge.refunded','invoice.payment_refunded','charge.dispute.created','charge.dispute.closed')
+      AND (
+        risk.payload->'stripeEventData'->'object'->>'id'=ANY(
+          ARRAY(SELECT jsonb_array_elements_text(v_financial->'chargeIds'))
+        )
+        OR risk.payload->'stripeEventData'->'object'->>'charge'=ANY(
+          ARRAY(SELECT jsonb_array_elements_text(v_financial->'chargeIds'))
+        )
+        OR (risk.event_type='invoice.payment_refunded'
+            AND risk.payload->'stripeEventData'->'object'->>'id'=v_invoice->>'id')
+      )
+    ON CONFLICT(event_id) DO NOTHING;
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Evento de reembolso/disputa anterior ao pagamento; comissão não gerada'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+
   UPDATE public.referred_clients SET external_customer_id=v_customer, updated_at=now()
     WHERE id=v_client AND (external_customer_id IS NULL OR external_customer_id=v_customer);
 
