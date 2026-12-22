@@ -1,0 +1,202 @@
+-- Process an ICATRIX-signed invoice event only when Stripe net proceeds and exact
+-- referral identity have been independently reconciled by the main billing service.
+CREATE OR REPLACE FUNCTION public.process_icatrix_billing_event(
+  p_event_id text, p_event_type text, p_payload jsonb
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_inbox uuid;
+  v_stripe jsonb;
+  v_invoice jsonb;
+  v_reconciliation jsonb;
+  v_financial jsonb;
+  v_email text;
+  v_code text;
+  v_customer text;
+  v_subscription_external text;
+  v_currency text;
+  v_net bigint;
+  v_tax bigint;
+  v_eligible bigint;
+  v_partner uuid;
+  v_client uuid;
+  v_subscription uuid;
+  v_rule uuid;
+  v_rate numeric(7,5);
+  v_amount bigint;
+  v_commission uuid;
+  v_commission_key text;
+  v_count integer;
+  v_error text;
+BEGIN
+  IF length(trim(coalesce(p_event_id,''))) < 3 OR length(p_event_id) > 255
+     OR p_event_type NOT IN ('invoice.paid','invoice.payment_refunded','charge.refunded','charge.dispute.created','charge.dispute.closed')
+     OR jsonb_typeof(p_payload) <> 'object' THEN
+    RAISE EXCEPTION 'Invalid ICATRIX billing event';
+  END IF;
+
+  INSERT INTO public.icatrix_billing_inbox(source_event_id,event_type,payload)
+  VALUES (p_event_id,p_event_type,p_payload)
+  ON CONFLICT (source_event_id) DO NOTHING
+  RETURNING id INTO v_inbox;
+  IF v_inbox IS NULL THEN
+    RETURN jsonb_build_object('status','duplicate');
+  END IF;
+
+  IF p_event_type <> 'invoice.paid' THEN
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Reembolso ou disputa recebido; reversão proporcional exige conciliação da transação original e do saldo reservado'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+
+  v_stripe := p_payload->'stripeEventData';
+  v_invoice := v_stripe->'object';
+  v_reconciliation := p_payload->'reconciliation';
+  v_financial := v_reconciliation->'financial';
+  v_email := lower(trim(coalesce(v_reconciliation->>'customerEmail','')));
+  v_code := upper(trim(coalesce(v_reconciliation->>'partnerReferralCode','')));
+  v_customer := coalesce(v_reconciliation->>'customerId', v_invoice->>'customer');
+  v_subscription_external := coalesce(v_reconciliation->>'subscriptionId', v_invoice->>'subscription');
+  v_currency := upper(coalesce(v_financial->>'currency',''));
+  v_net := nullif(v_financial->>'netReceivedCents','')::bigint;
+  v_tax := nullif(v_financial->>'taxCents','')::bigint;
+  v_eligible := nullif(v_financial->>'eligibleAmountCents','')::bigint;
+
+  IF v_invoice->>'id' IS NULL OR v_invoice->>'status' IS DISTINCT FROM 'paid'
+     OR coalesce(v_invoice->>'paid_out_of_band','false') = 'true'
+     OR v_financial->>'status' IS DISTINCT FROM 'verified'
+     OR v_email !~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+     OR v_code !~ '^ICX-[A-Z0-9]{8}$'
+     OR v_customer IS NULL OR v_customer !~ '^cus_[A-Za-z0-9]+$'
+     OR v_subscription_external IS NULL OR v_subscription_external !~ '^sub_[A-Za-z0-9]+$'
+     OR v_currency NOT IN ('BRL','EUR','USD')
+     OR v_net IS NULL OR v_net <= 0 OR v_tax IS NULL OR v_tax < 0
+     OR v_eligible IS NULL OR v_eligible <= 0 OR v_eligible <> v_net - v_tax
+     OR v_invoice->>'currency' IS DISTINCT FROM lower(v_currency) THEN
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Identidade ou conciliação líquida incompleta; nenhuma comissão foi gerada'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.referred_clients rc
+  JOIN public.profiles p ON p.id=rc.partner_id
+  WHERE lower(trim(rc.email))=v_email
+    AND p.referral_code=v_code
+    AND p.status='approved';
+  IF v_count <> 1 THEN
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Não existe correspondência única entre código de indicação, e-mail e parceiro aprovado'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+
+  SELECT rc.id, rc.partner_id, rc.external_customer_id
+    INTO v_client, v_partner, v_customer
+  FROM public.referred_clients rc
+  JOIN public.profiles p ON p.id=rc.partner_id
+  WHERE lower(trim(rc.email))=v_email
+    AND p.referral_code=v_code
+    AND p.status='approved'
+  FOR UPDATE OF rc;
+
+  IF EXISTS (SELECT 1 FROM public.referred_clients other
+             WHERE other.external_customer_id=v_customer AND other.id<>v_client) THEN
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Customer Stripe já está vinculado a outro lead'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+
+  UPDATE public.referred_clients SET external_customer_id=v_customer, updated_at=now()
+    WHERE id=v_client AND (external_customer_id IS NULL OR external_customer_id=v_customer);
+
+  SELECT id, referred_client_id INTO v_subscription, v_client
+    FROM public.subscriptions
+    WHERE external_subscription_id=v_subscription_external
+    FOR UPDATE;
+  IF v_subscription IS NOT NULL AND v_client IS DISTINCT FROM (
+    SELECT id FROM public.referred_clients WHERE lower(trim(email))=v_email
+      AND partner_id=v_partner
+  ) THEN
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Assinatura Stripe já vinculada a outro cliente indicado'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+
+  IF v_subscription IS NULL THEN
+    INSERT INTO public.subscriptions(
+      referred_client_id,external_subscription_id,external_customer_id,status,
+      started_at,metadata
+    ) VALUES (
+      (SELECT id FROM public.referred_clients WHERE lower(trim(email))=v_email AND partner_id=v_partner),
+      v_subscription_external,v_customer,'active',now(),
+      jsonb_build_object('source','icatrix_authenticated_bridge','invoice_id',v_invoice->>'id')
+    )
+    RETURNING id INTO v_subscription;
+  ELSE
+    UPDATE public.subscriptions SET status='active',external_customer_id=v_customer,updated_at=now()
+      WHERE id=v_subscription;
+  END IF;
+
+  SELECT cr.id, cr.percentage INTO v_rule, v_rate
+  FROM public.commission_rules cr
+  JOIN public.profiles p ON p.id=v_partner
+  WHERE cr.active AND cr.category='parceiro_comercial'
+    AND (cr.region='*' OR cr.region=p.country)
+    AND cr.starts_at<=now() AND (cr.ends_at IS NULL OR cr.ends_at>now())
+  ORDER BY cr.priority DESC, cr.created_at DESC LIMIT 1;
+  IF v_rule IS NULL OR v_rate IS NULL OR v_rate<=0 OR v_rate>1 THEN
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Regra de comissão vigente não encontrada'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+
+  v_amount := round(v_eligible * v_rate);
+  IF v_amount <= 0 THEN
+    UPDATE public.icatrix_billing_inbox SET status='needs_review',
+      error='Comissão calculada não é positiva'
+      WHERE id=v_inbox;
+    RETURN jsonb_build_object('status','needs_review');
+  END IF;
+  v_commission_key := 'icatrix_invoice:' || (v_invoice->>'id');
+  INSERT INTO public.commissions(
+    partner_id,subscription_id,referred_client_id,external_event_id,rule_id,
+    amount_cents,eligible_amount_cents,percentage,status,reason,occurred_at
+  ) VALUES (
+    v_partner,v_subscription,
+    (SELECT id FROM public.referred_clients WHERE lower(trim(email))=v_email AND partner_id=v_partner),
+    v_commission_key,v_rule,v_amount,v_eligible,v_rate,'pending',
+    '30% sobre recebimento líquido Stripe após taxas e tributos; aguardando elegibilidade',
+    now()
+  )
+  ON CONFLICT(external_event_id) DO NOTHING
+  RETURNING id INTO v_commission;
+
+  IF v_commission IS NOT NULL THEN
+    INSERT INTO public.financial_ledger(
+      partner_id,commission_id,entry_type,amount_cents,reason,external_event_id
+    ) VALUES (
+      v_partner,v_commission,'commission_earned',v_amount,
+      'Comissão calculada sobre valor líquido conciliado pela Stripe',p_event_id
+    );
+  END IF;
+
+  UPDATE public.icatrix_billing_inbox SET status='processed',error=NULL,processed_at=now()
+    WHERE id=v_inbox;
+  RETURN jsonb_build_object('status','processed','commission_created',v_commission IS NOT NULL);
+EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+  IF v_inbox IS NOT NULL THEN
+    UPDATE public.icatrix_billing_inbox SET status='failed',error=left(v_error,1000),processed_at=now()
+      WHERE id=v_inbox;
+  END IF;
+  RETURN jsonb_build_object('status','failed','message',v_error);
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.process_icatrix_billing_event(text,text,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.process_icatrix_billing_event(text,text,jsonb) TO service_role;
