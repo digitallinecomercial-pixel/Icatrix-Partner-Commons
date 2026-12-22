@@ -57,7 +57,7 @@ CREATE TRIGGER withdrawals_block_financial_debt_update
 CREATE OR REPLACE FUNCTION public.process_icatrix_billing_refund(
   p_event_id text, p_inbox_id uuid, p_payload jsonb
 ) RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$
 DECLARE
   v_charge jsonb := p_payload->'stripeEventData'->'object';
   v_refund_data jsonb := p_payload->'reconciliation'->'refund';
@@ -242,6 +242,6 @@ EXCEPTION WHEN OTHERS THEN
     WHERE id=p_inbox_id;
   RETURN jsonb_build_object('status','failed','message',v_error);
 END;
-$$;
+$function$;
 REVOKE EXECUTE ON FUNCTION public.process_icatrix_billing_refund(text,uuid,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.process_icatrix_billing_refund(text,uuid,jsonb) TO service_role;
