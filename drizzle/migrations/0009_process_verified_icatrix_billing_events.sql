@@ -202,16 +202,6 @@ BEGIN
     RETURN jsonb_build_object('status','needs_review');
   END IF;
 
-  IF v_subscription IS NOT NULL AND v_subscription_client IS DISTINCT FROM (
-    SELECT id FROM public.referred_clients WHERE lower(trim(email))=v_email
-      AND partner_id=v_partner
-  ) THEN
-    UPDATE public.icatrix_billing_inbox SET status='needs_review',
-      error='Assinatura Stripe já vinculada a outro cliente indicado'
-      WHERE id=v_inbox;
-    RETURN jsonb_build_object('status','needs_review');
-  END IF;
-
   IF v_subscription IS NULL THEN
     INSERT INTO public.subscriptions(
       referred_client_id,external_subscription_id,external_customer_id,status,
