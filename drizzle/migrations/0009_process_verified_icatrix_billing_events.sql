@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS public.icatrix_billing_payments (
   balance_transaction_ids jsonb NOT NULL,
   gross_amount_cents bigint NOT NULL CHECK (gross_amount_cents > 0),
   net_received_cents bigint NOT NULL CHECK (net_received_cents > 0),
+  stripe_fees_cents bigint NOT NULL CHECK (stripe_fees_cents >= 0),
   tax_cents bigint NOT NULL CHECK (tax_cents >= 0),
   eligible_amount_cents bigint NOT NULL CHECK (eligible_amount_cents > 0),
   currency text NOT NULL,
@@ -50,6 +51,7 @@ DECLARE
   v_currency text;
   v_gross bigint;
   v_net bigint;
+  v_fees bigint;
   v_tax bigint;
   v_eligible bigint;
   v_partner uuid;
@@ -156,6 +158,7 @@ BEGIN
   v_gross := nullif(v_financial->>'grossAmountCents','')::bigint;
   v_gross := nullif(v_financial->>'grossAmountCents','')::bigint;
   v_net := nullif(v_financial->>'netReceivedCents','')::bigint;
+  v_fees := nullif(v_financial->>'stripeFeesCents','')::bigint;
   v_tax := nullif(v_financial->>'taxCents','')::bigint;
   v_eligible := nullif(v_financial->>'eligibleAmountCents','')::bigint;
 
@@ -170,7 +173,7 @@ BEGIN
      OR v_gross IS NULL OR v_gross <= 0 OR v_gross IS DISTINCT FROM nullif(v_invoice->>'amount_paid','')::bigint
      OR jsonb_typeof(v_financial->'chargeIds') IS DISTINCT FROM 'array'
      OR jsonb_typeof(v_financial->'balanceTransactionIds') IS DISTINCT FROM 'array'
-     OR v_net IS NULL OR v_net <= 0 OR v_net > v_gross OR v_tax IS NULL OR v_tax < 0
+     OR v_net IS NULL OR v_net <= 0 OR v_net > v_gross OR v_fees IS NULL OR v_fees < 0 OR v_gross-v_fees<>v_net OR v_tax IS NULL OR v_tax < 0
      OR v_eligible IS NULL OR v_eligible <= 0 OR v_eligible <> v_net - v_tax
      OR v_invoice->>'currency' IS DISTINCT FROM lower(v_currency)
      OR v_invoice->>'customer' IS DISTINCT FROM v_customer
@@ -287,12 +290,12 @@ BEGIN
   END IF;
 
   INSERT INTO public.icatrix_billing_payments(
-    invoice_id,charge_ids,balance_transaction_ids,gross_amount_cents,net_received_cents,
+    invoice_id,charge_ids,balance_transaction_ids,gross_amount_cents,net_received_cents,stripe_fees_cents,
     tax_cents,eligible_amount_cents,currency,commission_id,
     original_commission_amount_cents,original_eligible_amount_cents
   ) VALUES (
     v_invoice->>'id',v_financial->'chargeIds',v_financial->'balanceTransactionIds',
-    v_gross,v_net,v_tax,v_eligible,v_currency,v_commission,v_amount,v_eligible
+    v_gross,v_net,v_fees,v_tax,v_eligible,v_currency,v_commission,v_amount,v_eligible
   ) ON CONFLICT(invoice_id) DO NOTHING;
 
   UPDATE public.icatrix_billing_inbox SET status='processed',error=NULL,processed_at=now()
