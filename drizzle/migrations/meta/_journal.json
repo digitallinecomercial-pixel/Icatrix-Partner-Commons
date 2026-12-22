@@ -50,6 +50,34 @@
       "when": 1797960000000,
       "tag": "0006_create_crm_opportunity_from_referral",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797961000000,
+      "tag": "0007_create_icatrix_billing_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797962000000,
+      "tag": "0008_route_stripe_events_to_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797963000000,
+      "tag": "0009_process_verified_icatrix_billing_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797964000000,
+      "tag": "0010_proportional_refund_reconciliation",
+      "breakpoints": true
     }
   ]
 }
