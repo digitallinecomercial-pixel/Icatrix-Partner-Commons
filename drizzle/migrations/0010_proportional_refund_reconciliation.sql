@@ -130,6 +130,15 @@ BEGIN
   IF v_refund_data->>'status' IS DISTINCT FROM 'verified' THEN
     v_invoice_id := CASE WHEN p_event_type='invoice.payment_refunded' THEN v_charge->>'id' ELSE coalesce(v_charge->>'invoice',v_charge->'invoice'->>'id') END;
     v_charge_id := coalesce(v_charge->>'charge',v_charge->>'id');
+    IF p_event_type='invoice.payment_refunded' AND EXISTS (
+      SELECT 1 FROM public.icatrix_billing_inbox prior
+      WHERE prior.event_type='charge.refunded' AND prior.status='processed'
+        AND prior.payload->'reconciliation'->'refund'->>'invoiceId'=v_invoice_id
+    ) THEN
+      UPDATE public.icatrix_billing_inbox SET status='processed',error=NULL,processed_at=now()
+        WHERE id=p_inbox_id;
+      RETURN jsonb_build_object('status','processed');
+    END IF;
     SELECT bp.commission_id,c.partner_id INTO v_commission_id,v_partner
       FROM public.icatrix_billing_payments bp
       JOIN public.commissions c ON c.id=bp.commission_id
@@ -263,6 +272,13 @@ BEGIN
       END IF;
     END IF;
   END LOOP;
+
+  UPDATE public.partner_financial_holds h SET status='resolved',resolved_at=now()
+    WHERE h.invoice_id=v_invoice_id AND h.status='pending'
+      AND EXISTS (
+        SELECT 1 FROM public.icatrix_billing_inbox risk
+        WHERE risk.source_event_id=h.event_id AND risk.event_type='invoice.payment_refunded'
+      );
 
   UPDATE public.icatrix_billing_inbox SET status='processed',error=NULL,processed_at=now()
     WHERE id=p_inbox_id;
