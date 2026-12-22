@@ -245,3 +245,27 @@ END;
 $function$;
 REVOKE EXECUTE ON FUNCTION public.process_icatrix_billing_refund(text,uuid,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.process_icatrix_billing_refund(text,uuid,jsonb) TO service_role;
+
+
+CREATE OR REPLACE FUNCTION public.resolve_partner_financial_debt(
+  p_refund_id text, p_reason text
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$
+DECLARE v_partner uuid; v_amount bigint;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acesso restrito'; END IF;
+  IF length(trim(coalesce(p_reason,''))) < 10 OR length(p_reason) > 500 THEN
+    RAISE EXCEPTION 'Informe uma justificativa de conciliação';
+  END IF;
+  UPDATE public.partner_financial_debts
+    SET status='resolved',resolved_at=now()
+    WHERE refund_id=p_refund_id AND status='pending'
+    RETURNING partner_id,amount_cents INTO v_partner,v_amount;
+  IF v_partner IS NULL THEN RAISE EXCEPTION 'Débito pendente não encontrado'; END IF;
+  INSERT INTO public.audit_logs(actor_id,action,entity_type,entity_id,details)
+    VALUES(auth.uid(),'partner_financial_debt_resolved','partner_financial_debt',p_refund_id,
+      jsonb_build_object('amount_cents',v_amount,'reason',left(trim(p_reason),500)));
+END;
+$function$;
+REVOKE EXECUTE ON FUNCTION public.resolve_partner_financial_debt(text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.resolve_partner_financial_debt(text,text) TO authenticated, service_role;
