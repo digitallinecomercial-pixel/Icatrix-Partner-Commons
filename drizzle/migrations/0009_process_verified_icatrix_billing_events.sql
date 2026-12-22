@@ -70,7 +70,7 @@ BEGIN
     RETURN jsonb_build_object('status','duplicate');
   END IF;
 
-  IF p_event_type='charge.refunded' THEN
+  IF p_event_type IN ('charge.refunded','invoice.payment_refunded','charge.dispute.created','charge.dispute.closed') THEN
     RETURN public.process_icatrix_billing_refund(p_event_id,v_inbox,p_payload);
   END IF;
 
