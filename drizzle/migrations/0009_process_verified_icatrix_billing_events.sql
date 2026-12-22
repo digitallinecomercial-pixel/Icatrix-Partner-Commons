@@ -156,7 +156,6 @@ BEGIN
   v_subscription_external := coalesce(v_reconciliation->>'subscriptionId', v_invoice->>'subscription');
   v_currency := upper(coalesce(v_financial->>'currency',''));
   v_gross := nullif(v_financial->>'grossAmountCents','')::bigint;
-  v_gross := nullif(v_financial->>'grossAmountCents','')::bigint;
   v_net := nullif(v_financial->>'netReceivedCents','')::bigint;
   v_fees := nullif(v_financial->>'stripeFeesCents','')::bigint;
   v_tax := nullif(v_financial->>'taxCents','')::bigint;
@@ -173,6 +172,8 @@ BEGIN
      OR v_gross IS NULL OR v_gross <= 0 OR v_gross IS DISTINCT FROM nullif(v_invoice->>'amount_paid','')::bigint
      OR jsonb_typeof(v_financial->'chargeIds') IS DISTINCT FROM 'array'
      OR jsonb_typeof(v_financial->'balanceTransactionIds') IS DISTINCT FROM 'array'
+     OR jsonb_array_length(v_financial->'chargeIds')=0
+     OR jsonb_array_length(v_financial->'balanceTransactionIds')=0
      OR v_net IS NULL OR v_net <= 0 OR v_net > v_gross OR v_fees IS NULL OR v_fees < 0 OR v_gross-v_fees<>v_net OR v_tax IS NULL OR v_tax < 0
      OR v_eligible IS NULL OR v_eligible <= 0 OR v_eligible <> v_net - v_tax
      OR v_invoice->>'currency' IS DISTINCT FROM lower(v_currency)
@@ -271,7 +272,7 @@ BEGIN
       referred_client_id,external_subscription_id,external_customer_id,status,
       started_at,metadata
     ) VALUES (
-      (SELECT id FROM public.referred_clients WHERE lower(trim(email))=v_email AND partner_id=v_partner),
+      v_client,
       v_subscription_external,v_customer,'active',now(),
       jsonb_build_object('source','icatrix_authenticated_bridge','invoice_id',v_invoice->>'id')
     )
@@ -305,13 +306,12 @@ BEGIN
   v_commission_key := 'icatrix_invoice:' || (v_invoice->>'id');
   INSERT INTO public.commissions(
     partner_id,subscription_id,referred_client_id,external_event_id,rule_id,
-    amount_cents,eligible_amount_cents,percentage,status,reason,occurred_at
+    amount_cents,eligible_amount_cents,percentage,status,reason
   ) VALUES (
     v_partner,v_subscription,
-    (SELECT id FROM public.referred_clients WHERE lower(trim(email))=v_email AND partner_id=v_partner),
+    v_client,
     v_commission_key,v_rule,v_amount,v_eligible,v_rate,'pending',
-    '30% sobre recebimento líquido Stripe após taxas e tributos; aguardando elegibilidade',
-    now()
+    '30% sobre recebimento líquido Stripe após taxas e tributos; aguardando elegibilidade'
   )
   ON CONFLICT(external_event_id) DO NOTHING
   RETURNING id INTO v_commission;
