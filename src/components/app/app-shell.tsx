@@ -15,6 +15,12 @@ const navigation = [
   { to: "/painel", label: "Visão geral", icon: LayoutDashboard },
   { to: "/indicacoes", label: "Links e indicações", icon: Network },
   { to: "/crm", label: "CRM comercial", icon: UsersRound },
+  { to: "/financeiro", label: "Financeiro", icon: CircleDollarSign },
+  { to: "/perfil", label: "Meu perfil", icon: UserRound },
+  { to: "/universidade", label: "Universidade", icon: BookOpen },
+  { to: "/materiais", label: "Materiais", icon: FolderDown },
+  { to: "/equipe", label: "Equipe", icon: UsersRound },
+  { to: "/campanhas", label: "Campanhas", icon: Megaphone },
 ] as const;
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
