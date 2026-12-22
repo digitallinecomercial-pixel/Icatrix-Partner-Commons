@@ -69,6 +69,10 @@ BEGIN
     RETURN jsonb_build_object('status','duplicate');
   END IF;
 
+  IF p_event_type='charge.refunded' THEN
+    RETURN public.process_icatrix_billing_refund(p_event_id,v_inbox,p_payload);
+  END IF;
+
   IF p_event_type <> 'invoice.paid' THEN
     v_refund_object := p_payload->'stripeEventData'->'object';
     IF p_event_type='invoice.payment_refunded' THEN
@@ -261,10 +265,11 @@ BEGIN
 
   INSERT INTO public.icatrix_billing_payments(
     invoice_id,charge_ids,balance_transaction_ids,gross_amount_cents,net_received_cents,
-    tax_cents,eligible_amount_cents,currency,commission_id
+    tax_cents,eligible_amount_cents,currency,commission_id,
+    original_commission_amount_cents,original_eligible_amount_cents
   ) VALUES (
     v_invoice->>'id',v_financial->'chargeIds',v_financial->'balanceTransactionIds',
-    v_gross,v_net,v_tax,v_eligible,v_currency,v_commission
+    v_gross,v_net,v_tax,v_eligible,v_currency,v_commission,v_amount,v_eligible
   ) ON CONFLICT(invoice_id) DO NOTHING;
 
   UPDATE public.icatrix_billing_inbox SET status='processed',error=NULL,processed_at=now()
