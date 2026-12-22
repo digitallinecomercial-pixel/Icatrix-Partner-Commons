@@ -169,7 +169,7 @@ BEGIN
      OR v_code !~ '^ICX-[A-Z0-9]{8}$'
      OR v_customer IS NULL OR v_customer !~ '^cus_[A-Za-z0-9]+$'
      OR v_subscription_external IS NULL OR v_subscription_external !~ '^sub_[A-Za-z0-9]+$'
-     OR v_currency NOT IN ('BRL','EUR','USD')
+     OR v_currency <> 'BRL'
      OR v_gross IS NULL OR v_gross <= 0 OR v_gross IS DISTINCT FROM nullif(v_invoice->>'amount_paid','')::bigint
      OR jsonb_typeof(v_financial->'chargeIds') IS DISTINCT FROM 'array'
      OR jsonb_typeof(v_financial->'balanceTransactionIds') IS DISTINCT FROM 'array'
