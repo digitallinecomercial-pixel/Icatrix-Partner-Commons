@@ -41,6 +41,11 @@ REVOKE ALL ON public.partner_financial_debts FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.partner_financial_debts TO service_role;
 ALTER TABLE public.partner_financial_debts ENABLE ROW LEVEL SECURITY;
 
+CREATE INDEX icatrix_billing_refunds_invoice_idx ON public.icatrix_billing_refunds(invoice_id,created_at);
+CREATE INDEX partner_financial_debts_pending_idx ON public.partner_financial_debts(partner_id) WHERE status='pending';
+CREATE INDEX partner_financial_holds_pending_idx ON public.partner_financial_holds(partner_id) WHERE status='pending';
+CREATE INDEX icatrix_billing_payments_charge_ids_idx ON public.icatrix_billing_payments USING gin(charge_ids);
+
 CREATE OR REPLACE FUNCTION public.block_withdrawal_with_financial_debt()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $function$
 BEGIN
