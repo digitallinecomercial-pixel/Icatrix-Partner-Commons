@@ -61,7 +61,7 @@ BEGIN
   v_customer := coalesce(v_reconciliation->>'customerId', v_invoice->>'customer');
   v_subscription_external := coalesce(v_reconciliation->>'subscriptionId', v_invoice->>'subscription');
   v_currency := upper(coalesce(v_financial->>'currency',''));
-  v_net := nullif(v_financial->>'netReceivedCents','')::bigint;
+  v_gross := nullif(v_financial->>'grossAmountCents','')::bigint;\n  v_net := nullif(v_financial->>'netReceivedCents','')::bigint;
   v_tax := nullif(v_financial->>'taxCents','')::bigint;
   v_eligible := nullif(v_financial->>'eligibleAmountCents','')::bigint;
 
@@ -73,7 +73,7 @@ BEGIN
      OR v_customer IS NULL OR v_customer !~ '^cus_[A-Za-z0-9]+$'
      OR v_subscription_external IS NULL OR v_subscription_external !~ '^sub_[A-Za-z0-9]+$'
      OR v_currency NOT IN ('BRL','EUR','USD')
-     OR v_net IS NULL OR v_net <= 0 OR v_tax IS NULL OR v_tax < 0
+     OR v_gross IS NULL OR v_gross <= 0 OR v_gross IS DISTINCT FROM nullif(v_invoice->>'amount_paid','')::bigint\n     OR jsonb_typeof(v_financial->'chargeIds') IS DISTINCT FROM 'array'\n     OR jsonb_typeof(v_financial->'balanceTransactionIds') IS DISTINCT FROM 'array'\n     OR v_net IS NULL OR v_net <= 0 OR v_net > v_gross OR v_tax IS NULL OR v_tax < 0
      OR v_eligible IS NULL OR v_eligible <= 0 OR v_eligible <> v_net - v_tax
      OR v_invoice->>'currency' IS DISTINCT FROM lower(v_currency) THEN
     UPDATE public.icatrix_billing_inbox SET status='needs_review',
