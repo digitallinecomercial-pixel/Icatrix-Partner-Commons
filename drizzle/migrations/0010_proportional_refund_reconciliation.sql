@@ -33,19 +33,21 @@ GRANT ALL ON public.partner_financial_debts TO service_role;
 ALTER TABLE public.partner_financial_debts ENABLE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE FUNCTION public.block_withdrawal_with_financial_debt()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.partner_financial_debts
-             WHERE partner_id=NEW.partner_id AND status='pending') THEN
+  IF (TG_OP='INSERT' OR NEW.status='paid') AND EXISTS (
+    SELECT 1 FROM public.partner_financial_debts
+    WHERE partner_id=NEW.partner_id AND status='pending'
+  ) THEN
     RAISE EXCEPTION 'Saque bloqueado: existe estorno pendente de conciliação financeira';
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
 REVOKE EXECUTE ON FUNCTION public.block_withdrawal_with_financial_debt() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS withdrawals_block_financial_debt ON public.withdrawals;
 CREATE TRIGGER withdrawals_block_financial_debt
-  BEFORE INSERT ON public.withdrawals
+  BEFORE INSERT OR UPDATE OF status ON public.withdrawals
   FOR EACH ROW EXECUTE FUNCTION public.block_withdrawal_with_financial_debt();
 
 CREATE OR REPLACE FUNCTION public.process_icatrix_billing_refund(
@@ -59,6 +61,8 @@ DECLARE
   v_charge_id text;
   v_currency text;
   v_gross bigint;
+  v_payload_gross bigint;
+  v_payload_currency text;
   v_commission_id uuid;
   v_partner uuid;
   v_original_amount bigint;
@@ -120,8 +124,8 @@ BEGIN
 
   v_invoice_id := v_refund_data->>'invoiceId';
   v_charge_id := v_refund_data->>'chargeId';
-  v_currency := upper(coalesce(v_refund_data->>'currency',''));
-  v_gross := nullif(v_refund_data->>'originalGrossAmountCents','')::bigint;
+  v_payload_currency := upper(coalesce(v_refund_data->>'currency',''));
+  v_payload_gross := nullif(v_refund_data->>'originalGrossAmountCents','')::bigint;
   SELECT bp.commission_id,c.partner_id,bp.gross_amount_cents,bp.currency,
          bp.original_commission_amount_cents,bp.original_eligible_amount_cents,
          c.percentage,c.status
@@ -133,7 +137,10 @@ BEGIN
       AND bp.charge_ids @> jsonb_build_array(v_charge_id)
     FOR UPDATE OF bp,c;
   IF v_commission_id IS NULL OR v_original_amount IS NULL OR v_original_eligible IS NULL
-     OR v_gross IS NULL OR v_gross<=0 THEN
+     OR v_gross IS NULL OR v_gross<=0 OR v_payload_gross IS DISTINCT FROM v_gross
+     OR v_payload_currency IS DISTINCT FROM v_currency
+     OR jsonb_typeof(v_refund_data->'refunds') IS DISTINCT FROM 'array'
+     OR jsonb_array_length(v_refund_data->'refunds')=0 THEN
     UPDATE public.icatrix_billing_inbox SET status='needs_review',
       error='Pagamento original não localizado para reversão proporcional'
       WHERE id=p_inbox_id;
