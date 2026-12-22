@@ -1,7 +1,3 @@
-ALTER TABLE public.icatrix_billing_payments
-  ADD COLUMN original_commission_amount_cents bigint,
-  ADD COLUMN original_eligible_amount_cents bigint;
-
 CREATE TABLE public.icatrix_billing_refunds (
   refund_id text PRIMARY KEY,
   invoice_id text NOT NULL REFERENCES public.icatrix_billing_payments(invoice_id) ON DELETE RESTRICT,
