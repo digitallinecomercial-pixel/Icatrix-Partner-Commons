@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
+import { withPendingMigrationRpc } from "@/lib/pending-migration-rpc";
 
 function fromHex(hex: string) {
   const bytes = new Uint8Array(hex.length / 2);
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
         const parsed = z.object({ id: z.string().min(3).max(255), type: z.string().min(3).max(120) }).passthrough().safeParse(payload);
         if (!parsed.success) return Response.json({ error: "Evento inválido" }, { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin.rpc("record_partner_stripe_event", { p_event_id: parsed.data.id, p_event_type: parsed.data.type, p_payload: parsed.data as unknown as Json });
+        const { data, error } = await withPendingMigrationRpc(supabaseAdmin).rpc("record_partner_stripe_event", { p_event_id: parsed.data.id, p_event_type: parsed.data.type, p_payload: parsed.data as unknown as Json });
         if (error) return Response.json({ error: "Falha ao registrar evento" }, { status: 500 });
         const status = typeof data === "object" && data !== null && "status" in data ? data["status"] : "failed";
         return Response.json({ received: status !== "failed", status }, { status: status === "failed" ? 500 : 200 });

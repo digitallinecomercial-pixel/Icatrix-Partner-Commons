@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { submitTraining } from "@/lib/partner.functions";
+import { withPendingMigrationRpc } from "@/lib/pending-migration-rpc";
 import { PageHeader, SectionCard, EmptyState, StatusBadge } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 
@@ -63,7 +64,7 @@ function Universidade() {
   async function openTraining(training: TrainingCard) {
     setBusy(true);
     try {
-      const { data, error } = await supabase.rpc("get_training_quiz", { p_training_id: training.id });
+      const { data, error } = await withPendingMigrationRpc(supabase).rpc("get_training_quiz", { p_training_id: training.id });
       if (error) throw error;
       setActive({ ...training, quiz_questions: (data ?? []) as unknown as QuizQuestion[] });
       setAnswers([]);
@@ -101,7 +102,7 @@ function Universidade() {
         <SectionCard title="Em andamento"><p className="text-3xl font-bold">{progress.data?.filter(p => !p.completed_at && p.progress_percent > 0).length ?? "—"}</p></SectionCard>
       </div>
       {active ? (
-        <SectionCard title={active.title} description={active.description}>
+        <SectionCard title={active.title} description={active.description ?? ""}>
           <div className="prose prose-sm max-w-none whitespace-pre-wrap text-foreground">{active.content}</div>
           {active.video_url && <a className="mt-3 inline-block underline" href={active.video_url} target="_blank" rel="noreferrer">Assistir à aula em vídeo</a>}
           {active.quiz_questions.length > 0 && (
@@ -133,7 +134,7 @@ function Universidade() {
               {trainings.data.map(t => {
                 const p = progress.data?.find(x => x.training_id === t.id);
                 return (
-                  <SectionCard key={t.id} title={t.title} description={t.description} action={<StatusBadge status={p?.completed_at ? "completed" : p ? "pending" : "new"} />}>
+                  <SectionCard key={t.id} title={t.title} description={t.description ?? ""} action={<StatusBadge status={p?.completed_at ? "completed" : p ? "pending" : "new"} />}>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground"><BookOpen className="size-4" />{t.category} · {t.duration_minutes} min</div>
                     <p className="mt-3 text-sm">Progresso: {p?.progress_percent ?? 0}% {p?.quiz_score != null && `· Nota ${p.quiz_score}%`}</p>
                     {p?.certificate_code && <p className="mt-1 text-xs">Certificado: {p.certificate_code}</p>}
