@@ -44,6 +44,7 @@ BEGIN
   SELECT id INTO v_partner_id
     FROM public.profiles
    WHERE referral_code = v_code
+     AND status = 'approved'
    LIMIT 1;
 
   IF v_partner_id IS NULL THEN
