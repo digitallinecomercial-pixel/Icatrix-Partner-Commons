@@ -91,7 +91,8 @@ BEGIN
        AND (NEW.source IS DISTINCT FROM OLD.source OR NEW.do_not_contact IS DISTINCT FROM true) THEN
       RAISE EXCEPTION 'Cadastro originado no ICATRIX não pode ser liberado para contato sem consentimento';
     END IF;
-    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
   END IF;
 
   SELECT do_not_contact INTO v_do_not_contact
