@@ -51,7 +51,11 @@ export const Route = createFileRoute("/api/public/icatrix-signup-bridge")({
         }).strict().safeParse(body);
         if (!parsed.success) return Response.json({ error: "Invalid signup event" }, { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin.rpc("process_icatrix_signup_event", {
+        const processSignup = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
+          name: "process_icatrix_signup_event",
+          args: { p_event_id: string; p_payload: Json },
+        ) => Promise<{ data: Json | null; error: { message: string } | null }>;
+        const { data, error } = await processSignup("process_icatrix_signup_event", {
           p_event_id: parsed.data.eventId,
           p_payload: parsed.data.payload as unknown as Json,
         });
