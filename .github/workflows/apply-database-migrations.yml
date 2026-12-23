@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production:
-        description: "Confirme que LOVABLE_DB_MIGRATION_URL aponta para o banco correto do PARTNERS"
+        description: "Confirme que a URL aponta exclusivamente para o banco do ICATRIX PARTNERS"
         required: true
         type: choice
         options: ["no", "yes"]
@@ -20,25 +20,36 @@ jobs:
   migrate:
     if: inputs.confirm_production == 'yes'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - name: Require database secret
+      - name: Require and validate PARTNERS database secret
         env:
-          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL || secrets.SUPABASE_DB_URL }}
         run: |
-          if [ -z "$LOVABLE_DB_MIGRATION_URL" ]; then echo "::error::Missing LOVABLE_DB_MIGRATION_URL Actions secret. No migration was run."; exit 1; fi
+          set -euo pipefail
+          if [ -z "${LOVABLE_DB_MIGRATION_URL:-}" ]; then
+            echo "::error::Configure LOVABLE_DB_MIGRATION_URL or SUPABASE_DB_URL in this repository's Actions secrets. No migration was run."
+            exit 1
+          fi
+          if [[ "$LOVABLE_DB_MIGRATION_URL" != *"cssxuhxqorgsnjbweibn"* ]]; then
+            echo "::error::Database URL does not identify the ICATRIX PARTNERS Supabase project. Refusing to run migrations."
+            exit 1
+          fi
+          echo "Confirmed database target: ICATRIX PARTNERS."
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
-      - name: Verify database connection
+      - name: Verify database connection and target
         env:
-          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL || secrets.SUPABASE_DB_URL }}
         run: |
+          set -euo pipefail
           bunx --bun drizzle-kit --version
-          bun -e 'const { default: postgres } = await import("postgres"); const sql = postgres(process.env.LOVABLE_DB_MIGRATION_URL, { max: 1, connect_timeout: 10 }); try { await sql.unsafe("select 1"); } finally { await sql.end(); }'
+          bun -e 'const { default: postgres } = await import("postgres"); const url = process.env.LOVABLE_DB_MIGRATION_URL; if (!url?.includes("cssxuhxqorgsnjbweibn")) throw new Error("Refusing connection: not the ICATRIX PARTNERS database"); const sql = postgres(url, { max: 1, connect_timeout: 10 }); try { const rows = await sql.unsafe("select current_database() as database, current_user as db_user"); console.log(JSON.stringify(rows)); } finally { await sql.end(); }'
       - name: Apply journaled migrations
         env:
-          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL || secrets.SUPABASE_DB_URL }}
         run: bunx --bun drizzle-kit migrate
