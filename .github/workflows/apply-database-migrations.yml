@@ -1,6 +1,12 @@
 name: Apply ICATRIX PARTNERS database migrations
 
 on:
+  push:
+    branches: ["main"]
+    paths:
+      - "drizzle/migrations/0011_icatrix_signup_inbox.sql"
+      - "drizzle/migrations/meta/_journal.json"
+      - ".github/workflows/apply-database-migrations.yml"
   workflow_dispatch:
     inputs:
       confirm_production:
@@ -18,7 +24,7 @@ concurrency:
 
 jobs:
   migrate:
-    if: inputs.confirm_production == 'yes'
+    if: github.event_name == 'push' || inputs.confirm_production == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
