@@ -33,7 +33,7 @@ jobs:
       - name: Typecheck
         run: bunx tsc --noEmit -p tsconfig.json
       - name: Lint
-        run: bunx eslint . --rule 'prettier/prettier: off'
+        run: bunx eslint . --rule=prettier/prettier:off
       - name: Install DuckDB CLI for SQL policy tests
         run: |
           curl -fsSL https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-amd64.tar.gz -o /tmp/duckdb.tar.gz
