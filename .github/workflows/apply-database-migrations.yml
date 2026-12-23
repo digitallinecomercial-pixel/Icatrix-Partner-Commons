@@ -1,4 +1,5 @@
 name: Apply ICATRIX PARTNERS database migrations
+# Re-triggered after the PARTNERS database connection secret was configured.
 
 on:
   push:
