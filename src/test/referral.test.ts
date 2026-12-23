@@ -22,8 +22,9 @@ describe("Indicação comercial", () => {
   });
   it("gera link de produção sem depender do endereço da prévia", () => {
     const link = new URL(buildReferralLink(original.code, "visitas & ações"));
-    expect(link.origin).toBe("https://icatrix-partner-commons.lovable.app");
-    expect(link.pathname).toBe("/indicacao/ICX-1234ABCD");
-    expect(link.searchParams.get("campanha")).toBe("visitas & ações");
+    expect(link.origin).toBe("https://icatrix.com");
+    expect(link.pathname).toBe("/registar");
+    expect(link.searchParams.get("ref")).toBe("ICX-1234ABCD");
+    expect(link.searchParams.get("utm_campaign")).toBe("visitas & ações");
   });
 });
