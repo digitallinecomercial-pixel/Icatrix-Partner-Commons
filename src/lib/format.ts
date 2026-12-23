@@ -8,7 +8,7 @@ export const formatDateTime = (value: string | null | undefined) =>
   value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Campo_Grande" }).format(new Date(value)) : "—";
 
 export const statusLabels: Record<string, string> = {
-  pending: "Pendente", approved: "Aprovada", rejected: "Rejeitada", suspended: "Suspensa",
+  new: "Novo", pending: "Pendente", approved: "Aprovada", rejected: "Rejeitada", suspended: "Suspensa",
   eligible: "Elegível", blocked: "Bloqueada", paid: "Paga", reversed: "Estornada", cancelled: "Cancelada",
   novo_prospect: "Novo prospect", primeiro_contato: "Primeiro contato", aguardando_resposta: "Aguardando resposta",
   interessado: "Interessado", demonstracao_agendada: "Demonstração agendada", teste_iniciado: "Teste iniciado",
