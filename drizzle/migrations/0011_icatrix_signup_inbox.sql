@@ -114,7 +114,7 @@ FOR EACH ROW EXECUTE FUNCTION public.guard_icatrix_signup_contact_restrictions()
 
 DROP TRIGGER IF EXISTS block_contact_activity_without_consent ON public.activities;
 CREATE TRIGGER block_contact_activity_without_consent
-BEFORE INSERT ON public.activities
+BEFORE INSERT OR UPDATE ON public.activities
 FOR EACH ROW EXECUTE FUNCTION public.guard_icatrix_signup_contact_restrictions();
 
 REVOKE ALL ON FUNCTION public.guard_icatrix_signup_contact_restrictions() FROM PUBLIC, anon, authenticated;
