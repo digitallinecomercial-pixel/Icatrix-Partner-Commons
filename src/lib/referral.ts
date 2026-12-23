@@ -20,7 +20,11 @@ export function readAttribution(value: string | undefined, now: number): Referra
   } catch { return null; }
 }
 export function buildReferralLink(code: string, campaign = "") {
-  const url = new URL(`/indicacao/${encodeURIComponent(code)}`, "https://icatrix-partner-commons.lovable.app");
-  if (campaign.trim()) url.searchParams.set("campanha", campaign.trim().slice(0, 60));
+  // The partner's commercial link must send prospects to the main ICATRIX
+  // signup flow. The main app reads ?ref= on /registar, stores the code with
+  // the pending business draft, and carries it into Stripe subscription metadata.
+  const url = new URL("/registar", "https://icatrix.com");
+  url.searchParams.set("ref", referralCodeSchema.parse(code));
+  if (campaign.trim()) url.searchParams.set("utm_campaign", campaign.trim().slice(0, 60));
   return url.toString();
 }
