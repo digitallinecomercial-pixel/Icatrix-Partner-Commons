@@ -38,7 +38,7 @@ A função SQL `public.manage_user_role` atualmente autoriza a operação com `p
 5. Fazer a atribuição inicial por mecanismo administrativo seguro, com auditoria do executor, usuário-alvo, papel e horário.
 6. Confirmar que usuário comum não consegue repetir a operação nem alterar `user_roles`.
 
-Nenhuma conta foi promovida por este trabalho. A conexão Supabase disponível mostrou apenas o projeto SLOTORA, que não deve ser usado para o PARTNERS.
+Consulta somente leitura ao banco Lovable Cloud do projeto PARTNERS confirmou que digitallinecomercial@gmail.com já possui os papéis superadmin e parceiro_comercial e status approved. Não recriar nem duplicar a atribuição; preservar a trilha existente.
 
 ## Webhook Stripe
 
@@ -101,3 +101,8 @@ Executar com contas reais de teste, separadas e autorizadas. Não criar usuário
 7. Executar a matriz de testes por perfil antes de liberar operação real.
 
 **Importante:** o código está integrado e o CI passou. Isso não comprova que o projeto Lovable sincronizou/publicou as alterações, nem que banco, secrets, arquivos e permissões em produção estejam validados.
+
+
+## Atualização de implementação — 23/12/2026
+
+As rotas de CRM, financeiro, saques administrativos, Universidade, equipes, campanhas, materiais e perfil estão presentes no código versionado. Isso confirma implementação de interface e chamadas de serviço, mas não substitui testes de execução com o banco após aplicar as migrações 0004–0010. A consulta ao banco Lovable Cloud confirmou quatro registros no journal `drizzle.__drizzle_migrations` e o proprietário já está aprovado com papel `superadmin`.
