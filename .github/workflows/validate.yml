@@ -1,4 +1,4 @@
-name: ICATRIX PARTNERS validation
+name: ICATRIX PARTNERS validation (frozen install + typecheck)
 
 on:
   pull_request:
