@@ -1311,7 +1311,6 @@ export type Database = {
         }[]
       }
       get_team_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
-      get_training_quiz: { Args: { p_training_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
