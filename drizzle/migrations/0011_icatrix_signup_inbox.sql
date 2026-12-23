@@ -72,3 +72,45 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.process_icatrix_signup_event(text,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.process_icatrix_signup_event(text,jsonb) TO service_role;
+
+-- Keep the no-contact promise enforced by PostgreSQL, not only by the UI.
+CREATE OR REPLACE FUNCTION public.guard_icatrix_signup_contact_restrictions()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_do_not_contact boolean;
+BEGIN
+  IF TG_TABLE_NAME = 'opportunities' THEN
+    IF OLD.source = 'icatrix_signup'
+       AND (NEW.source IS DISTINCT FROM OLD.source OR NEW.do_not_contact IS DISTINCT FROM true) THEN
+      RAISE EXCEPTION 'Cadastro originado no ICATRIX não pode ser liberado para contato sem consentimento';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  SELECT do_not_contact INTO v_do_not_contact
+    FROM public.opportunities
+   WHERE id = NEW.opportunity_id
+     AND partner_id = NEW.partner_id;
+
+  IF v_do_not_contact IS TRUE AND NEW.type <> 'observacao' THEN
+    RAISE EXCEPTION 'Este cadastro não autorizou contato comercial; somente observações internas são permitidas';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS protect_icatrix_signup_no_contact ON public.opportunities;
+CREATE TRIGGER protect_icatrix_signup_no_contact
+BEFORE UPDATE ON public.opportunities
+FOR EACH ROW EXECUTE FUNCTION public.guard_icatrix_signup_contact_restrictions();
+
+DROP TRIGGER IF EXISTS block_contact_activity_without_consent ON public.activities;
+CREATE TRIGGER block_contact_activity_without_consent
+BEFORE INSERT ON public.activities
+FOR EACH ROW EXECUTE FUNCTION public.guard_icatrix_signup_contact_restrictions();
+
+REVOKE ALL ON FUNCTION public.guard_icatrix_signup_contact_restrictions() FROM PUBLIC, anon, authenticated;
