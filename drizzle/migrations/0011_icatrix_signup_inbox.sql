@@ -1,3 +1,4 @@
+-- This migration is applied to the dedicated ICATRIX PARTNERS database only.
 -- Secure, idempotent intake for completed ICATRIX referred signups.
 CREATE TABLE IF NOT EXISTS public.icatrix_signup_inbox (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
