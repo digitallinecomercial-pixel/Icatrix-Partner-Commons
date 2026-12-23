@@ -18,18 +18,19 @@ import { Route as ProgramaRouteImport } from './routes/programa'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as TermosRouteImport } from './routes/termos'
-import { Route as AuthenticatedIndicacoesRouteImport } from './routes/_authenticated/indicacoes'
-import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedCampanhasRouteImport } from './routes/_authenticated/campanhas'
 import { Route as AuthenticatedCrmRouteImport } from './routes/_authenticated/crm'
+import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated/equipe'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
+import { Route as AuthenticatedIndicacoesRouteImport } from './routes/_authenticated/indicacoes'
+import { Route as AuthenticatedMateriaisRouteImport } from './routes/_authenticated/materiais'
+import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedUniversidadeRouteImport } from './routes/_authenticated/universidade'
-import { Route as AuthenticatedMateriaisRouteImport } from './routes/_authenticated/materiais'
-import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated/equipe'
-import { Route as AuthenticatedCampanhasRouteImport } from './routes/_authenticated/campanhas'
-import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AuthenticatedAdminSaquesRouteImport } from './routes/_authenticated/admin.saques'
 import { Route as IndicacaoCodeRouteImport } from './routes/indicacao.$code'
+import { Route as AuthenticatedAdminSaquesRouteImport } from './routes/_authenticated/admin.saques'
+import { Route as ApiPublicIcatrixBillingBridgeRouteImport } from './routes/api/public/icatrix-billing-bridge'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -76,9 +77,39 @@ const TermosRoute = TermosRouteImport.update({
   path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedCampanhasRoute = AuthenticatedCampanhasRouteImport.update({
+  id: '/campanhas',
+  path: '/campanhas',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedCrmRoute = AuthenticatedCrmRouteImport.update({
+  id: '/crm',
+  path: '/crm',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedEquipeRoute = AuthenticatedEquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedIndicacoesRoute = AuthenticatedIndicacoesRouteImport.update({
   id: '/indicacoes',
   path: '/indicacoes',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMateriaisRoute = AuthenticatedMateriaisRouteImport.update({
+  id: '/materiais',
+  path: '/materiais',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
@@ -86,57 +117,34 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedCrmRoute = AuthenticatedCrmRouteImport.update({
-  id: '/_authenticated/crm',
-  path: '/crm',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
-  id: '/_authenticated/financeiro',
-  path: '/financeiro',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
-  id: '/_authenticated/perfil',
+  id: '/perfil',
   path: '/perfil',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedUniversidadeRoute = AuthenticatedUniversidadeRouteImport.update({
-  id: '/_authenticated/universidade',
-  path: '/universidade',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMateriaisRoute = AuthenticatedMateriaisRouteImport.update({
-  id: '/_authenticated/materiais',
-  path: '/materiais',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedEquipeRoute = AuthenticatedEquipeRouteImport.update({
-  id: '/_authenticated/equipe',
-  path: '/equipe',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedCampanhasRoute = AuthenticatedCampanhasRouteImport.update({
-  id: '/_authenticated/campanhas',
-  path: '/campanhas',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
-  id: '/_authenticated/admin',
-  path: '/admin',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAdminSaquesRoute = AuthenticatedAdminSaquesRouteImport.update({
-  id: '/_authenticated/admin/saques',
-  path: '/admin/saques',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-
+const AuthenticatedUniversidadeRoute =
+  AuthenticatedUniversidadeRouteImport.update({
+    id: '/universidade',
+    path: '/universidade',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const IndicacaoCodeRoute = IndicacaoCodeRouteImport.update({
   id: '/indicacao/$code',
   path: '/indicacao/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminSaquesRoute =
+  AuthenticatedAdminSaquesRouteImport.update({
+    id: '/saques',
+    path: '/saques',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const ApiPublicIcatrixBillingBridgeRoute =
+  ApiPublicIcatrixBillingBridgeRouteImport.update({
+    id: '/api/public/icatrix-billing-bridge',
+    path: '/api/public/icatrix-billing-bridge',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
   id: '/api/public/stripe-webhook',
   path: '/api/public/stripe-webhook',
@@ -152,27 +160,19 @@ export interface FileRoutesByFullPath {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/termos': typeof TermosRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/campanhas': typeof AuthenticatedCampanhasRoute
+  '/crm': typeof AuthenticatedCrmRoute
+  '/equipe': typeof AuthenticatedEquipeRoute
+  '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/indicacoes': typeof AuthenticatedIndicacoesRoute
+  '/materiais': typeof AuthenticatedMateriaisRoute
   '/painel': typeof AuthenticatedPainelRoute
-  '/crm': typeof AuthenticatedCrmRoute
-  '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/universidade': typeof AuthenticatedUniversidadeRoute
-  '/materiais': typeof AuthenticatedMateriaisRoute
-  '/equipe': typeof AuthenticatedEquipeRoute
-  '/campanhas': typeof AuthenticatedCampanhasRoute
-  '/admin': typeof AuthenticatedAdminRoute
-  '/admin/saques': typeof AuthenticatedAdminSaquesRoute
-  '/crm': typeof AuthenticatedCrmRoute
-  '/financeiro': typeof AuthenticatedFinanceiroRoute
-  '/perfil': typeof AuthenticatedPerfilRoute
-  '/universidade': typeof AuthenticatedUniversidadeRoute
-  '/materiais': typeof AuthenticatedMateriaisRoute
-  '/equipe': typeof AuthenticatedEquipeRoute
-  '/campanhas': typeof AuthenticatedCampanhasRoute
-  '/admin': typeof AuthenticatedAdminRoute
-  '/admin/saques': typeof AuthenticatedAdminSaquesRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
+  '/admin/saques': typeof AuthenticatedAdminSaquesRoute
+  '/api/public/icatrix-billing-bridge': typeof ApiPublicIcatrixBillingBridgeRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -184,9 +184,19 @@ export interface FileRoutesByTo {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/termos': typeof TermosRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/campanhas': typeof AuthenticatedCampanhasRoute
+  '/crm': typeof AuthenticatedCrmRoute
+  '/equipe': typeof AuthenticatedEquipeRoute
+  '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/indicacoes': typeof AuthenticatedIndicacoesRoute
+  '/materiais': typeof AuthenticatedMateriaisRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/perfil': typeof AuthenticatedPerfilRoute
+  '/universidade': typeof AuthenticatedUniversidadeRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
+  '/admin/saques': typeof AuthenticatedAdminSaquesRoute
+  '/api/public/icatrix-billing-bridge': typeof ApiPublicIcatrixBillingBridgeRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesById {
@@ -200,18 +210,19 @@ export interface FileRoutesById {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/termos': typeof TermosRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/campanhas': typeof AuthenticatedCampanhasRoute
+  '/_authenticated/crm': typeof AuthenticatedCrmRoute
+  '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
+  '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/indicacoes': typeof AuthenticatedIndicacoesRoute
+  '/_authenticated/materiais': typeof AuthenticatedMateriaisRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
-  'crm': typeof AuthenticatedCrmRoute
-  'financeiro': typeof AuthenticatedFinanceiroRoute
-  'perfil': typeof AuthenticatedPerfilRoute
-  'universidade': typeof AuthenticatedUniversidadeRoute
-  'materiais': typeof AuthenticatedMateriaisRoute
-  'equipe': typeof AuthenticatedEquipeRoute
-  'campanhas': typeof AuthenticatedCampanhasRoute
-  'admin': typeof AuthenticatedAdminRoute
-  'admin.saques': typeof AuthenticatedAdminSaquesRoute
+  '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/universidade': typeof AuthenticatedUniversidadeRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
+  '/_authenticated/admin/saques': typeof AuthenticatedAdminSaquesRoute
+  '/api/public/icatrix-billing-bridge': typeof ApiPublicIcatrixBillingBridgeRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRouteTypes {
@@ -225,18 +236,19 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/termos'
-    | '/indicacoes'
-    | '/painel'
+    | '/admin'
+    | '/campanhas'
     | '/crm'
+    | '/equipe'
     | '/financeiro'
+    | '/indicacoes'
+    | '/materiais'
+    | '/painel'
     | '/perfil'
     | '/universidade'
-    | '/materiais'
-    | '/equipe'
-    | '/campanhas'
-    | '/admin'
-    | '/admin/saques'
     | '/indicacao/$code'
+    | '/admin/saques'
+    | '/api/public/icatrix-billing-bridge'
     | '/api/public/stripe-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -248,9 +260,19 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/termos'
+    | '/admin'
+    | '/campanhas'
+    | '/crm'
+    | '/equipe'
+    | '/financeiro'
     | '/indicacoes'
+    | '/materiais'
     | '/painel'
+    | '/perfil'
+    | '/universidade'
     | '/indicacao/$code'
+    | '/admin/saques'
+    | '/api/public/icatrix-billing-bridge'
     | '/api/public/stripe-webhook'
   id:
     | '__root__'
@@ -263,9 +285,19 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/termos'
+    | '/_authenticated/admin'
+    | '/_authenticated/campanhas'
+    | '/_authenticated/crm'
+    | '/_authenticated/equipe'
+    | '/_authenticated/financeiro'
     | '/_authenticated/indicacoes'
+    | '/_authenticated/materiais'
     | '/_authenticated/painel'
+    | '/_authenticated/perfil'
+    | '/_authenticated/universidade'
     | '/indicacao/$code'
+    | '/_authenticated/admin/saques'
+    | '/api/public/icatrix-billing-bridge'
     | '/api/public/stripe-webhook'
   fileRoutesById: FileRoutesById
 }
@@ -280,6 +312,7 @@ export interface RootRouteChildren {
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   TermosRoute: typeof TermosRoute
   IndicacaoCodeRoute: typeof IndicacaoCodeRoute
+  ApiPublicIcatrixBillingBridgeRoute: typeof ApiPublicIcatrixBillingBridgeRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
 }
 
@@ -348,11 +381,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/indicacoes': {
-      id: '/_authenticated/indicacoes'
-      path: '/indicacoes'
-      fullPath: '/indicacoes'
-      preLoaderRoute: typeof AuthenticatedIndicacoesRouteImport
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/campanhas': {
+      id: '/_authenticated/campanhas'
+      path: '/campanhas'
+      fullPath: '/campanhas'
+      preLoaderRoute: typeof AuthenticatedCampanhasRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/crm': {
@@ -362,11 +402,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrmRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/equipe': {
+      id: '/_authenticated/equipe'
+      path: '/equipe'
+      fullPath: '/equipe'
+      preLoaderRoute: typeof AuthenticatedEquipeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/financeiro': {
       id: '/_authenticated/financeiro'
       path: '/financeiro'
       fullPath: '/financeiro'
       preLoaderRoute: typeof AuthenticatedFinanceiroRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/indicacoes': {
+      id: '/_authenticated/indicacoes'
+      path: '/indicacoes'
+      fullPath: '/indicacoes'
+      preLoaderRoute: typeof AuthenticatedIndicacoesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/materiais': {
+      id: '/_authenticated/materiais'
+      path: '/materiais'
+      fullPath: '/materiais'
+      preLoaderRoute: typeof AuthenticatedMateriaisRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/painel': {
+      id: '/_authenticated/painel'
+      path: '/painel'
+      fullPath: '/painel'
+      preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/perfil': {
@@ -383,53 +451,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUniversidadeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/materiais': {
-      id: '/_authenticated/materiais'
-      path: '/materiais'
-      fullPath: '/materiais'
-      preLoaderRoute: typeof AuthenticatedMateriaisRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/equipe': {
-      id: '/_authenticated/equipe'
-      path: '/equipe'
-      fullPath: '/equipe'
-      preLoaderRoute: typeof AuthenticatedEquipeRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/campanhas': {
-      id: '/_authenticated/campanhas'
-      path: '/campanhas'
-      fullPath: '/campanhas'
-      preLoaderRoute: typeof AuthenticatedCampanhasRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/saques': {
-      id: '/_authenticated/admin/saques'
-      path: '/admin/saques'
-      fullPath: '/admin/saques'
-      preLoaderRoute: typeof AuthenticatedAdminSaquesRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/painel': {
-      id: '/_authenticated/painel'
-      path: '/painel'
-      fullPath: '/painel'
-      preLoaderRoute: typeof AuthenticatedPainelRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/indicacao/$code': {
       id: '/indicacao/$code'
       path: '/indicacao/$code'
       fullPath: '/indicacao/$code'
       preLoaderRoute: typeof IndicacaoCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin/saques': {
+      id: '/_authenticated/admin/saques'
+      path: '/saques'
+      fullPath: '/admin/saques'
+      preLoaderRoute: typeof AuthenticatedAdminSaquesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/api/public/icatrix-billing-bridge': {
+      id: '/api/public/icatrix-billing-bridge'
+      path: '/api/public/icatrix-billing-bridge'
+      fullPath: '/api/public/icatrix-billing-bridge'
+      preLoaderRoute: typeof ApiPublicIcatrixBillingBridgeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/stripe-webhook': {
@@ -442,32 +482,41 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedRouteChildren {
-  AuthenticatedIndicacoesRoute: typeof AuthenticatedIndicacoesRoute
-  AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
-  AuthenticatedCrmRoute: typeof AuthenticatedCrmRoute
-  AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
-  AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
-  AuthenticatedUniversidadeRoute: typeof AuthenticatedUniversidadeRoute
-  AuthenticatedMateriaisRoute: typeof AuthenticatedMateriaisRoute
-  AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
-  AuthenticatedCampanhasRoute: typeof AuthenticatedCampanhasRoute
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminSaquesRoute: typeof AuthenticatedAdminSaquesRoute
 }
 
+const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminSaquesRoute: AuthenticatedAdminSaquesRoute,
+}
+
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
+
+interface AuthenticatedRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedCampanhasRoute: typeof AuthenticatedCampanhasRoute
+  AuthenticatedCrmRoute: typeof AuthenticatedCrmRoute
+  AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
+  AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
+  AuthenticatedIndicacoesRoute: typeof AuthenticatedIndicacoesRoute
+  AuthenticatedMateriaisRoute: typeof AuthenticatedMateriaisRoute
+  AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedUniversidadeRoute: typeof AuthenticatedUniversidadeRoute
+}
+
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedIndicacoesRoute: AuthenticatedIndicacoesRoute,
-  AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedCampanhasRoute: AuthenticatedCampanhasRoute,
   AuthenticatedCrmRoute: AuthenticatedCrmRoute,
+  AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
+  AuthenticatedIndicacoesRoute: AuthenticatedIndicacoesRoute,
+  AuthenticatedMateriaisRoute: AuthenticatedMateriaisRoute,
+  AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedUniversidadeRoute: AuthenticatedUniversidadeRoute,
-  AuthenticatedMateriaisRoute: AuthenticatedMateriaisRoute,
-  AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
-  AuthenticatedCampanhasRoute: AuthenticatedCampanhasRoute,
-  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
-  AuthenticatedAdminSaquesRoute: AuthenticatedAdminSaquesRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -485,6 +534,7 @@ const rootRouteChildren: RootRouteChildren = {
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   TermosRoute: TermosRoute,
   IndicacaoCodeRoute: IndicacaoCodeRoute,
+  ApiPublicIcatrixBillingBridgeRoute: ApiPublicIcatrixBillingBridgeRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport
