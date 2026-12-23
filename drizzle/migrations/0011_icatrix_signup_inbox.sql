@@ -84,11 +84,14 @@ DECLARE
   v_do_not_contact boolean;
 BEGIN
   IF TG_TABLE_NAME = 'opportunities' THEN
-    IF OLD.source = 'icatrix_signup'
+    IF TG_OP = 'DELETE' AND OLD.source = 'icatrix_signup' THEN
+      RAISE EXCEPTION 'Cadastro originado no ICATRIX deve ser preservado no CRM';
+    END IF;
+    IF TG_OP = 'UPDATE' AND OLD.source = 'icatrix_signup'
        AND (NEW.source IS DISTINCT FROM OLD.source OR NEW.do_not_contact IS DISTINCT FROM true) THEN
       RAISE EXCEPTION 'Cadastro originado no ICATRIX não pode ser liberado para contato sem consentimento';
     END IF;
-    RETURN NEW;
+    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
   END IF;
 
   SELECT do_not_contact INTO v_do_not_contact
@@ -105,7 +108,7 @@ $$;
 
 DROP TRIGGER IF EXISTS protect_icatrix_signup_no_contact ON public.opportunities;
 CREATE TRIGGER protect_icatrix_signup_no_contact
-BEFORE UPDATE ON public.opportunities
+BEFORE UPDATE OR DELETE ON public.opportunities
 FOR EACH ROW EXECUTE FUNCTION public.guard_icatrix_signup_contact_restrictions();
 
 DROP TRIGGER IF EXISTS block_contact_activity_without_consent ON public.activities;
