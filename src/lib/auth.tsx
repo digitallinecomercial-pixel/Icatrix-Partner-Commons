@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [consented, setConsented] = useState(false);
   const [loading, setLoading] = useState(true);
+  const currentUserId = useRef<string | null>(null);
 
   const loadAccess = useCallback(async (userId: string) => {
     const [profileResult, rolesResult, consentResult] = await Promise.all([
@@ -52,26 +53,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async function initialize() {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!active) return;
+      const { data: userData } = sessionData.session
+        ? await supabase.auth.getUser()
+        : { data: { user: null } };
+      if (!active) return;
+      const initialUser = userData.user;
+      currentUserId.current = initialUser?.id ?? null;
       setSession(sessionData.session);
-      if (sessionData.session) {
-        const { data: userData } = await supabase.auth.getUser();
-        if (!active) return;
-        setUser(userData.user);
-        if (userData.user) await loadAccess(userData.user.id);
-        else setLoading(false);
-      } else {
-        setUser(null);
-        setLoading(false);
-      }
+      setUser(initialUser);
+      if (initialUser) await loadAccess(initialUser.id);
+      else setLoading(false);
     }
     void initialize();
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!active) return;
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active || event === "INITIAL_SESSION") return;
+      const nextUser = nextSession?.user ?? null;
+      const nextUserId = nextUser?.id ?? null;
       setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-      if (nextSession?.user) {
+
+      // Token refreshes and other events for the same user must not remount
+      // protected pages or discard values held by open forms.
+      if (nextUserId === currentUserId.current) {
+        setUser(nextUser);
+        return;
+      }
+
+      currentUserId.current = nextUserId;
+      setUser(nextUser);
+      if (nextUser) {
+        setProfile(null);
+        setRoles([]);
+        setConsented(false);
         setLoading(true);
-        setTimeout(() => { if (active) void loadAccess(nextSession.user.id); }, 0);
+        setTimeout(() => {
+          if (active && currentUserId.current === nextUser.id) void loadAccess(nextUser.id);
+        }, 0);
       } else {
         setProfile(null);
         setRoles([]);
