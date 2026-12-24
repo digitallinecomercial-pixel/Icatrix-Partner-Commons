@@ -11,14 +11,18 @@ DECLARE
 BEGIN
   IF jsonb_typeof(new.raw_user_meta_data->'segments') = 'array' THEN
     SELECT coalesce(
-      array_agg(left(trim(segment.value), 80) ORDER BY segment.ordinality),
+      array_agg(segment.value ORDER BY segment.ordinality),
       ARRAY[]::text[]
     )
     INTO v_segments
-    FROM jsonb_array_elements_text(new.raw_user_meta_data->'segments')
-      WITH ORDINALITY AS segment(value, ordinality)
-    WHERE trim(segment.value) <> ''
-    LIMIT 20;
+    FROM (
+      SELECT left(trim(item.value), 80) AS value, item.ordinality
+      FROM jsonb_array_elements_text(new.raw_user_meta_data->'segments')
+        WITH ORDINALITY AS item(value, ordinality)
+      WHERE trim(item.value) <> ''
+      ORDER BY item.ordinality
+      LIMIT 20
+    ) AS segment;
   END IF;
 
   INSERT INTO public.profiles (
