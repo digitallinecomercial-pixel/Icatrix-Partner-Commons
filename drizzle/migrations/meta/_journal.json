@@ -85,6 +85,13 @@
       "when": 1797965000000,
       "tag": "0011_icatrix_signup_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798080732309,
+      "tag": "0012_enforce_icatrix_signup_consent_on_insert",
+      "breakpoints": true
     }
   ]
 }
