@@ -12,10 +12,10 @@ describe("partner signup segments migration", () => {
     expect(migration).toMatch(/RETURN new;/i);
   });
 
-  it("accepts only JSON arrays and bounds each segment before storing text[]", () => {
+  it("accepts only JSON arrays and bounds the number and length of segments", () => {
     expect(migration).toMatch(/jsonb_typeof\(new\.raw_user_meta_data->'segments'\) = 'array'/i);
     expect(migration).toMatch(/jsonb_array_elements_text\(new\.raw_user_meta_data->'segments'\)/i);
-    expect(migration).toMatch(/left\(trim\(segment\.value\), 80\)/i);
+    expect(migration).toMatch(/left\(trim\(item\.value\), 80\)/i);
     expect(migration).toMatch(/LIMIT 20/i);
     expect(migration).toMatch(/ARRAY\[\]::text\[\]/i);
   });
