@@ -31,6 +31,7 @@ import { Route as AuthenticatedUniversidadeRouteImport } from './routes/_authent
 import { Route as IndicacaoCodeRouteImport } from './routes/indicacao.$code'
 import { Route as AuthenticatedAdminSaquesRouteImport } from './routes/_authenticated/admin.saques'
 import { Route as ApiPublicIcatrixBillingBridgeRouteImport } from './routes/api/public/icatrix-billing-bridge'
+import { Route as ApiPublicIcatrixSignupBridgeRouteImport } from './routes/api/public/icatrix-signup-bridge'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -145,6 +146,12 @@ const ApiPublicIcatrixBillingBridgeRoute =
     path: '/api/public/icatrix-billing-bridge',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicIcatrixSignupBridgeRoute =
+  ApiPublicIcatrixSignupBridgeRouteImport.update({
+    id: '/api/public/icatrix-signup-bridge',
+    path: '/api/public/icatrix-signup-bridge',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
   id: '/api/public/stripe-webhook',
   path: '/api/public/stripe-webhook',
@@ -173,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/admin/saques': typeof AuthenticatedAdminSaquesRoute
   '/api/public/icatrix-billing-bridge': typeof ApiPublicIcatrixBillingBridgeRoute
+  '/api/public/icatrix-signup-bridge': typeof ApiPublicIcatrixSignupBridgeRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -197,6 +205,7 @@ export interface FileRoutesByTo {
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/admin/saques': typeof AuthenticatedAdminSaquesRoute
   '/api/public/icatrix-billing-bridge': typeof ApiPublicIcatrixBillingBridgeRoute
+  '/api/public/icatrix-signup-bridge': typeof ApiPublicIcatrixSignupBridgeRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesById {
@@ -223,6 +232,7 @@ export interface FileRoutesById {
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/_authenticated/admin/saques': typeof AuthenticatedAdminSaquesRoute
   '/api/public/icatrix-billing-bridge': typeof ApiPublicIcatrixBillingBridgeRoute
+  '/api/public/icatrix-signup-bridge': typeof ApiPublicIcatrixSignupBridgeRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRouteTypes {
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/indicacao/$code'
     | '/admin/saques'
     | '/api/public/icatrix-billing-bridge'
+    | '/api/public/icatrix-signup-bridge'
     | '/api/public/stripe-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -273,6 +284,7 @@ export interface FileRouteTypes {
     | '/indicacao/$code'
     | '/admin/saques'
     | '/api/public/icatrix-billing-bridge'
+    | '/api/public/icatrix-signup-bridge'
     | '/api/public/stripe-webhook'
   id:
     | '__root__'
@@ -298,6 +310,7 @@ export interface FileRouteTypes {
     | '/indicacao/$code'
     | '/_authenticated/admin/saques'
     | '/api/public/icatrix-billing-bridge'
+    | '/api/public/icatrix-signup-bridge'
     | '/api/public/stripe-webhook'
   fileRoutesById: FileRoutesById
 }
@@ -313,6 +326,7 @@ export interface RootRouteChildren {
   TermosRoute: typeof TermosRoute
   IndicacaoCodeRoute: typeof IndicacaoCodeRoute
   ApiPublicIcatrixBillingBridgeRoute: typeof ApiPublicIcatrixBillingBridgeRoute
+  ApiPublicIcatrixSignupBridgeRoute: typeof ApiPublicIcatrixSignupBridgeRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
 }
 
@@ -472,6 +486,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIcatrixBillingBridgeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/icatrix-signup-bridge': {
+      id: '/api/public/icatrix-signup-bridge'
+      path: '/api/public/icatrix-signup-bridge'
+      fullPath: '/api/public/icatrix-signup-bridge'
+      preLoaderRoute: typeof ApiPublicIcatrixSignupBridgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/stripe-webhook': {
       id: '/api/public/stripe-webhook'
       path: '/api/public/stripe-webhook'
@@ -535,6 +556,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermosRoute: TermosRoute,
   IndicacaoCodeRoute: IndicacaoCodeRoute,
   ApiPublicIcatrixBillingBridgeRoute: ApiPublicIcatrixBillingBridgeRoute,
+  ApiPublicIcatrixSignupBridgeRoute: ApiPublicIcatrixSignupBridgeRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport
