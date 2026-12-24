@@ -46,7 +46,12 @@ jobs:
             echo "::error::Database URL does not identify the ICATRIX PARTNERS Supabase project. Refusing to run migrations."
             exit 1
           fi
-          echo "Confirmed database target: ICATRIX PARTNERS."
+          DB_HOST="$(node -e 'try { process.stdout.write(new URL(process.argv[1]).hostname) } catch { process.exit(2) }' "$LOVABLE_DB_MIGRATION_URL")"
+          if [[ "$DB_HOST" != "db.cssxuhxqorgsnjbweibn.supabase.co" && "$DB_HOST" != *.pooler.supabase.com ]]; then
+            echo "::error::Invalid database hostname '$DB_HOST'. Use db.cssxuhxqorgsnjbweibn.supabase.co (direct connection) or the official Supabase pooler hostname for this same project. Do not use a shortened project ref as the hostname."
+            exit 1
+          fi
+          echo "Confirmed ICATRIX PARTNERS database host: $DB_HOST"
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
       - name: Verify database connection and target
