@@ -53,7 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async function initialize() {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!active) return;
-      const initialUser = sessionData.session?.user ?? null;
+      const { data: userData } = sessionData.session
+        ? await supabase.auth.getUser()
+        : { data: { user: null } };
+      if (!active) return;
+      const initialUser = userData.user;
       currentUserId.current = initialUser?.id ?? null;
       setSession(sessionData.session);
       setUser(initialUser);
