@@ -5,7 +5,7 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "drizzle/migrations/0011_icatrix_signup_inbox.sql"
+      - "drizzle/migrations/**/*.sql"
       - "drizzle/migrations/meta/_journal.json"
       - ".github/workflows/apply-database-migrations.yml"
   workflow_dispatch:
