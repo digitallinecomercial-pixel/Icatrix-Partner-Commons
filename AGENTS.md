@@ -34,4 +34,5 @@ use the editor.
 - Financial truth lives in PostgreSQL functions, immutable ledger rows and authenticated server functions; the browser only displays results, because client-supplied amounts are untrusted.
 - Keep roles in `user_roles` and scope every sensitive table with RLS, including team membership, because partner and leadership data must remain isolated.
 - External billing enters only through authenticated public server routes with idempotent event processing, because the main product remains independent and duplicate events must not duplicate commissions.
+- Email uses Lovable managed sending and signed /lovable/email routes; keep secrets server-only and never add email queues or email SQL tables, because delivery and retries are managed by Lovable.
 

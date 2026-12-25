@@ -39,3 +39,8 @@
 - Este repositório e seu banco são exclusivos do ICATRIX PARTNERS.
 - Não acessar, alterar ou migrar o repositório, Supabase, Stripe, autenticação ou tabelas do ICATRIX principal.
 - Segredos nunca entram no Git, no frontend, em issues ou em mensagens.
+
+## Configuração de e-mail — etapa atual
+- [x] Preparar envio gerenciado e modelos de autenticação em português para notify.icatrix.com.
+- [ ] Verificação de DNS do domínio (aguarda propagação/validação no provedor).
+- [ ] Publicar as rotas de e-mail e confirmar uma entrega após a verificação.
