@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Pencil, Plus, Power } from "lucide-react";
+import { BookOpen, Pencil, Plus, Power, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,7 +28,7 @@ const trainingSchema = z.object({
   published: z.boolean(),
 });
 type TrainingForm = z.infer<typeof trainingSchema>;
-type QuizQuestion = { question: string; options: string[] };
+type QuizQuestion = { question: string; options: string[] };\ntype AdminQuizQuestion = { question: string; options: string[]; correct_index: number };\nconst adminQuizQuestionSchema = z.object({ question: z.string().trim().min(5, "Escreva um enunciado com pelo menos 5 caracteres.").max(1000), options: z.array(z.string().trim().min(1, "Preencha todas as opções.").max(300)).min(2, "Adicione pelo menos duas opções.").max(6, "Use no máximo seis opções."), correct_index: z.number().int().min(0) }).refine((q) => q.correct_index < q.options.length, "Selecione uma opção correta válida.");\nconst adminQuizSchema = z.array(adminQuizQuestionSchema).max(30, "A prova aceita no máximo 30 perguntas.");
 type Training = {
   id: string;
   slug: string;
@@ -44,7 +44,7 @@ type Training = {
   sort_order: number;
   published: boolean;
 };
-type TrainingCard = Omit<Training, "quiz_questions">;
+type TrainingCard = Omit<Training, "quiz_questions"> & { quiz_questions?: AdminQuizQuestion[] };
 type TrainingResult = { passed: boolean; score: number };
 const blank: TrainingForm = {
   title: "", description: "", category: "Geral", duration_minutes: 10,
@@ -63,13 +63,13 @@ function Universidade() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
-  const [form, setForm] = useState<TrainingForm>(blank);
+  const [form, setForm] = useState<TrainingForm>(blank);\n  const [quizQuestions, setQuizQuestions] = useState<AdminQuizQuestion[]>([]);
   const trainings = useQuery({
     queryKey: ["trainings", isAdmin],
     queryFn: async (): Promise<TrainingCard[]> => {
       let request = supabase
         .from("trainings")
-        .select("id,slug,title,description,category,duration_minutes,video_url,content,material_url,passing_score,sort_order,published")
+        .select("id,slug,title,description,category,duration_minutes,video_url,content,material_url,quiz_questions,passing_score,sort_order,published")
         .order("sort_order");
       if (!isAdmin) request = request.eq("published", true);
       const { data, error } = await request;
@@ -148,7 +148,7 @@ function Universidade() {
   async function saveTraining(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isAdmin) return;
-    const parsed = trainingSchema.safeParse(form);
+    const parsed = trainingSchema.safeParse(form);\n    const parsedQuiz = adminQuizSchema.safeParse(quizQuestions);
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Revise os dados do treinamento.");
       return;
@@ -178,7 +178,7 @@ function Universidade() {
     toast.success(published ? "Treinamento publicado." : "Treinamento despublicado.");
     await qc.invalidateQueries({ queryKey: ["trainings"] });
   }
-  const update = (key: keyof TrainingForm, value: string | number | boolean) => setForm((current) => ({ ...current, [key]: value }));
+  const update = (key: keyof TrainingForm, value: string | number | boolean) => setForm((current) => ({ ...current, [key]: value }));\n  const updateQuizQuestion = (index: number, patch: Partial<AdminQuizQuestion>) => setQuizQuestions((current) => current.map((question, i) => i === index ? { ...question, ...patch } : question));\n  const moveQuizQuestion = (index: number, direction: -1 | 1) => setQuizQuestions((current) => { const target = index + direction; if (target < 0 || target >= current.length) return current; const next = [...current]; [next[index], next[target]] = [next[target], next[index]]; return next; });
 
   return (
     <div className="space-y-6">
@@ -243,7 +243,7 @@ function Universidade() {
           <label className="grid gap-1 text-sm font-medium">Conteúdo do treinamento<Textarea required rows={7} maxLength={50000} value={form.content} onChange={(e) => update("content", e.target.value)} /></label>
           <label className="grid gap-1 text-sm font-medium">URL do material complementar<Input type="url" value={form.material_url} onChange={(e) => update("material_url", e.target.value)} placeholder="https://" /></label>
           <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-medium">Nota mínima (0 a 100)<Input type="number" min={0} max={100} required value={form.passing_score} onChange={(e) => update("passing_score", Number(e.target.value))} /></label><label className="grid gap-1 text-sm font-medium">Ordem de exibição<Input type="number" min={0} required value={form.sort_order} onChange={(e) => update("sort_order", Number(e.target.value))} /></label></div>
-          <label className="flex items-center gap-2 text-sm font-medium"><Checkbox checked={form.published} onCheckedChange={(checked) => update("published", checked === true)} />Publicar para os parceiros</label>
+          <section className="space-y-3 rounded-lg border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Perguntas da prova</h3><p className="text-xs text-muted-foreground">Adicione de 2 a 6 opções por pergunta e marque a resposta correta.</p></div><Button type="button" size="sm" variant="outline" disabled={quizQuestions.length >= 30} onClick={() => setQuizQuestions((current) => [...current, { question: "", options: ["", ""], correct_index: 0 }])}><Plus className="size-4" />Adicionar pergunta</Button></div>{quizQuestions.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma pergunta cadastrada. O treinamento ficará sem prova até adicionar perguntas.</p> : quizQuestions.map((question, index) => <article key={index} className="space-y-3 rounded-md border p-3"><div className="flex items-center justify-between"><strong className="text-sm">Pergunta {index + 1}</strong><div className="flex gap-1"><Button type="button" size="icon" variant="ghost" aria-label="Mover pergunta para cima" disabled={index === 0} onClick={() => moveQuizQuestion(index, -1)}><ArrowUp className="size-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label="Mover pergunta para baixo" disabled={index === quizQuestions.length - 1} onClick={() => moveQuizQuestion(index, 1)}><ArrowDown className="size-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label="Remover pergunta" onClick={() => setQuizQuestions((current) => current.filter((_, i) => i !== index))}><Trash2 className="size-4" /></Button></div></div><label className="grid gap-1 text-sm font-medium">Enunciado<Textarea value={question.question} maxLength={1000} onChange={(event) => updateQuizQuestion(index, { question: event.target.value })} placeholder="Digite a pergunta" /></label><div className="space-y-2">{question.options.map((option, optionIndex) => <div key={optionIndex} className="grid gap-2 sm:grid-cols-[1fr_auto_auto] sm:items-center"><Input value={option} maxLength={300} aria-label={`Opção ${optionIndex + 1} da pergunta ${index + 1}`} onChange={(event) => updateQuizQuestion(index, { options: question.options.map((value, i) => i === optionIndex ? event.target.value : value) })} placeholder={`Opção ${optionIndex + 1}`} /><label className="flex items-center gap-2 text-xs"><input type="radio" name={`correct-${index}`} checked={question.correct_index === optionIndex} onChange={() => updateQuizQuestion(index, { correct_index: optionIndex })} />Resposta correta</label><Button type="button" size="sm" variant="ghost" disabled={question.options.length <= 2} onClick={() => updateQuizQuestion(index, { options: question.options.filter((_, i) => i !== optionIndex), correct_index: question.correct_index === optionIndex ? 0 : question.correct_index > optionIndex ? question.correct_index - 1 : question.correct_index })}>Remover opção</Button></div>)}</div><Button type="button" size="sm" variant="outline" disabled={question.options.length >= 6} onClick={() => updateQuizQuestion(index, { options: [...question.options, ""] })}><Plus className="size-4" />Adicionar opção</Button></article>)}</section><label className="flex items-center gap-2 text-sm font-medium"><Checkbox checked={form.published} onCheckedChange={(checked) => update("published", checked === true)} />Publicar para os parceiros</label>
           <DialogFooter><Button type="button" variant="outline" onClick={() => setAdminOpen(false)}>Cancelar</Button><Button type="submit" disabled={busy}>{busy ? "Salvando…" : "Salvar treinamento"}</Button></DialogFooter>
         </form>
       </DialogContent></Dialog>
