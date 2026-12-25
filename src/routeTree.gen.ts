@@ -20,6 +20,7 @@ import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCampanhasRouteImport } from './routes/_authenticated/campanhas'
+import { Route as AuthenticatedCartaoRouteImport } from './routes/_authenticated/cartao'
 import { Route as AuthenticatedCrmRouteImport } from './routes/_authenticated/crm'
 import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated/equipe'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
@@ -89,6 +90,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const AuthenticatedCampanhasRoute = AuthenticatedCampanhasRouteImport.update({
   id: '/campanhas',
   path: '/campanhas',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedCartaoRoute = AuthenticatedCartaoRouteImport.update({
+  id: '/cartao',
+  path: '/cartao',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedCrmRoute = AuthenticatedCrmRouteImport.update({
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/campanhas': typeof AuthenticatedCampanhasRoute
+  '/cartao': typeof AuthenticatedCartaoRoute
   '/crm': typeof AuthenticatedCrmRoute
   '/equipe': typeof AuthenticatedEquipeRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
@@ -216,6 +223,7 @@ export interface FileRoutesByTo {
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/campanhas': typeof AuthenticatedCampanhasRoute
+  '/cartao': typeof AuthenticatedCartaoRoute
   '/crm': typeof AuthenticatedCrmRoute
   '/equipe': typeof AuthenticatedEquipeRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/termos': typeof TermosRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/campanhas': typeof AuthenticatedCampanhasRoute
+  '/_authenticated/cartao': typeof AuthenticatedCartaoRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRoute
   '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/admin'
     | '/campanhas'
+    | '/cartao'
     | '/crm'
     | '/equipe'
     | '/financeiro'
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/admin'
     | '/campanhas'
+    | '/cartao'
     | '/crm'
     | '/equipe'
     | '/financeiro'
@@ -333,6 +344,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/_authenticated/admin'
     | '/_authenticated/campanhas'
+    | '/_authenticated/cartao'
     | '/_authenticated/crm'
     | '/_authenticated/equipe'
     | '/_authenticated/financeiro'
@@ -447,6 +459,13 @@ declare module '@tanstack/react-router' {
       path: '/campanhas'
       fullPath: '/campanhas'
       preLoaderRoute: typeof AuthenticatedCampanhasRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/cartao': {
+      id: '/_authenticated/cartao'
+      path: '/cartao'
+      fullPath: '/cartao'
+      preLoaderRoute: typeof AuthenticatedCartaoRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/crm': {
@@ -578,6 +597,7 @@ const AuthenticatedAdminRouteWithChildren =
 interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedCampanhasRoute: typeof AuthenticatedCampanhasRoute
+  AuthenticatedCartaoRoute: typeof AuthenticatedCartaoRoute
   AuthenticatedCrmRoute: typeof AuthenticatedCrmRoute
   AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
@@ -591,6 +611,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedCampanhasRoute: AuthenticatedCampanhasRoute,
+  AuthenticatedCartaoRoute: AuthenticatedCartaoRoute,
   AuthenticatedCrmRoute: AuthenticatedCrmRoute,
   AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,

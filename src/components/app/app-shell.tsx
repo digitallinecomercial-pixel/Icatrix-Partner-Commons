@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Link, Navigate, useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { BarChart3, BookOpen, CheckCircle2, ChevronRight, CircleDollarSign, FileText, FolderDown, LayoutDashboard, LogOut, Menu, Megaphone, Network, Settings2, ShieldCheck, UserRound, UsersRound, XCircle, Clock3 } from "lucide-react";
+import { BarChart3, BookOpen, CheckCircle2, ChevronRight, CircleDollarSign, FileText, FolderDown, LayoutDashboard, LogOut, Menu, Megaphone, Network, QrCode, Settings2, ShieldCheck, UserRound, UsersRound, XCircle, Clock3 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { useAuth } from "@/lib/auth";
 import { cn, } from "@/lib/utils";
@@ -16,6 +16,7 @@ import { LoadingScreen } from "@/components/app/ui";
 const navigation = [
   { to: "/painel", label: "Visão geral", icon: LayoutDashboard },
   { to: "/indicacoes", label: "Links e indicações", icon: Network },
+  { to: "/cartao", label: "Cartão de rua", icon: QrCode },
   { to: "/crm", label: "CRM comercial", icon: UsersRound },
   { to: "/financeiro", label: "Financeiro", icon: CircleDollarSign },
   { to: "/perfil", label: "Meu perfil", icon: UserRound },
