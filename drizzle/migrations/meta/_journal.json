@@ -120,6 +120,13 @@
       "when": 1798224587494,
       "tag": "0016_leadership_teams_and_tiers",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798224964986,
+      "tag": "0017_seed_leadership_tiers",
+      "breakpoints": true
     }
   ]
 }
