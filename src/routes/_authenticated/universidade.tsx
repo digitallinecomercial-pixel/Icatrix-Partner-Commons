@@ -28,7 +28,10 @@ const trainingSchema = z.object({
   published: z.boolean(),
 });
 type TrainingForm = z.infer<typeof trainingSchema>;
-type QuizQuestion = { question: string; options: string[] };\ntype AdminQuizQuestion = { question: string; options: string[]; correct_index: number };\nconst adminQuizQuestionSchema = z.object({ question: z.string().trim().min(5, "Escreva um enunciado com pelo menos 5 caracteres.").max(1000), options: z.array(z.string().trim().min(1, "Preencha todas as opções.").max(300)).min(2, "Adicione pelo menos duas opções.").max(6, "Use no máximo seis opções."), correct_index: z.number().int().min(0) }).refine((q) => q.correct_index < q.options.length, "Selecione uma opção correta válida.");\nconst adminQuizSchema = z.array(adminQuizQuestionSchema).max(30, "A prova aceita no máximo 30 perguntas.");
+type QuizQuestion = { question: string; options: string[] };
+type AdminQuizQuestion = { question: string; options: string[]; correct_index: number };
+const adminQuizQuestionSchema = z.object({ question: z.string().trim().min(5, "Escreva um enunciado com pelo menos 5 caracteres.").max(1000), options: z.array(z.string().trim().min(1, "Preencha todas as opções.").max(300)).min(2, "Adicione pelo menos duas opções.").max(6, "Use no máximo seis opções."), correct_index: z.number().int().min(0) }).refine((q) => q.correct_index < q.options.length, "Selecione uma opção correta válida.");
+const adminQuizSchema = z.array(adminQuizQuestionSchema).max(30, "A prova aceita no máximo 30 perguntas.");
 type Training = {
   id: string;
   slug: string;
@@ -63,7 +66,8 @@ function Universidade() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
-  const [form, setForm] = useState<TrainingForm>(blank);\n  const [quizQuestions, setQuizQuestions] = useState<AdminQuizQuestion[]>([]);
+  const [form, setForm] = useState<TrainingForm>(blank);
+  const [quizQuestions, setQuizQuestions] = useState<AdminQuizQuestion[]>([]);
   const trainings = useQuery({
     queryKey: ["trainings", isAdmin],
     queryFn: async (): Promise<TrainingCard[]> => {
@@ -148,7 +152,8 @@ function Universidade() {
   async function saveTraining(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isAdmin) return;
-    const parsed = trainingSchema.safeParse(form);\n    const parsedQuiz = adminQuizSchema.safeParse(quizQuestions);
+    const parsed = trainingSchema.safeParse(form);
+    const parsedQuiz = adminQuizSchema.safeParse(quizQuestions);
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Revise os dados do treinamento.");
       return;
@@ -178,7 +183,9 @@ function Universidade() {
     toast.success(published ? "Treinamento publicado." : "Treinamento despublicado.");
     await qc.invalidateQueries({ queryKey: ["trainings"] });
   }
-  const update = (key: keyof TrainingForm, value: string | number | boolean) => setForm((current) => ({ ...current, [key]: value }));\n  const updateQuizQuestion = (index: number, patch: Partial<AdminQuizQuestion>) => setQuizQuestions((current) => current.map((question, i) => i === index ? { ...question, ...patch } : question));\n  const moveQuizQuestion = (index: number, direction: -1 | 1) => setQuizQuestions((current) => { const target = index + direction; if (target < 0 || target >= current.length) return current; const next = [...current]; [next[index], next[target]] = [next[target], next[index]]; return next; });
+  const update = (key: keyof TrainingForm, value: string | number | boolean) => setForm((current) => ({ ...current, [key]: value }));
+  const updateQuizQuestion = (index: number, patch: Partial<AdminQuizQuestion>) => setQuizQuestions((current) => current.map((question, i) => i === index ? { ...question, ...patch } : question));
+  const moveQuizQuestion = (index: number, direction: -1 | 1) => setQuizQuestions((current) => { const target = index + direction; if (target < 0 || target >= current.length) return current; const next = [...current]; [next[index], next[target]] = [next[target], next[index]]; return next; });
 
   return (
     <div className="space-y-6">
