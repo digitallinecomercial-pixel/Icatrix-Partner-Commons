@@ -89,7 +89,7 @@ function Materiais() {
       }
       const payload = {
         title: parsed.data.title,
-        description: parsed.data.description || null,
+        description: parsed.data.description,
         type: parsed.data.type,
         tag: parsed.data.tag || null,
         content: parsed.data.content || null,
@@ -98,7 +98,7 @@ function Materiais() {
       };
       const result = editing
         ? await supabase.from("materials").update(payload).eq("id", editing)
-        : await supabase.from("materials").insert({ ...payload, created_by: user?.id ?? null });
+        : await supabase.from("materials").insert(payload);
       if (result.error) throw result.error;
       toast.success(editing ? "Material atualizado." : "Material criado.");
       setOpen(false);
