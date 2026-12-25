@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TrainingVideo } from "@/components/app/training-video";
 
 const trainingSchema = z.object({
   title: z.string().trim().min(2, "Informe um título com pelo menos 2 caracteres.").max(160),
@@ -56,7 +57,17 @@ const blank: TrainingForm = {
   sort_order: 0, published: false,
 };
 
-export const Route = createFileRoute("/_authenticated/universidade")({ component: Universidade });
+export const Route = createFileRoute("/_authenticated/universidade")({
+  component: Universidade,
+  head: () => ({ meta: [
+    { title: "Universidade | ICATRIX PARTNERS" },
+    { name: "description", content: "Treinamentos e demonstrações para parceiros ICATRIX." },
+    { property: "og:title", content: "Universidade | ICATRIX PARTNERS" },
+    { property: "og:description", content: "Treinamentos e demonstrações para parceiros ICATRIX." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+});
 
 function Universidade() {
   const { user, isAdmin } = useAuth();
@@ -214,8 +225,8 @@ function Universidade() {
       </div>
       {active ? (
         <SectionCard title={active.title} description={active.description ?? ""}>
+          {active.video_url && <TrainingVideo url={active.video_url} title={active.title} />}
           <div className="prose prose-sm max-w-none whitespace-pre-wrap text-foreground">{active.content}</div>
-          {active.video_url && <a className="mt-3 inline-block underline" href={active.video_url} target="_blank" rel="noreferrer">Assistir à aula em vídeo</a>}
           {active.material_url && <a className="ml-4 mt-3 inline-block underline" href={active.material_url} target="_blank" rel="noreferrer">Acessar material complementar</a>}
           {active.quiz_questions.length > 0 && (
             <form className="mt-6 space-y-5" onSubmit={send}>
@@ -263,7 +274,7 @@ function Universidade() {
           <label className="grid gap-1 text-sm font-medium">Título<Input required maxLength={160} value={form.title} onChange={(e) => update("title", e.target.value)} /></label>
           <label className="grid gap-1 text-sm font-medium">Descrição<Textarea maxLength={1000} value={form.description} onChange={(e) => update("description", e.target.value)} /></label>
           <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-medium">Categoria<Input required maxLength={80} value={form.category} onChange={(e) => update("category", e.target.value)} /></label><label className="grid gap-1 text-sm font-medium">Duração (minutos)<Input type="number" min={1} max={1440} required value={form.duration_minutes} onChange={(e) => update("duration_minutes", Number(e.target.value))} /></label></div>
-          <label className="grid gap-1 text-sm font-medium">URL do vídeo<Input type="url" value={form.video_url} onChange={(e) => update("video_url", e.target.value)} placeholder="https://" /></label>
+          <label className="grid gap-1 text-sm font-medium">URL do vídeo<Input type="url" value={form.video_url} onChange={(e) => update("video_url", e.target.value)} placeholder="https://" /><span className="text-xs text-muted-foreground">Vídeos privados usam storage://partner-materials/ seguido do caminho do arquivo. Preserve esse endereço ao editar a aula.</span></label>
           <label className="grid gap-1 text-sm font-medium">Conteúdo do treinamento<Textarea required rows={7} maxLength={50000} value={form.content} onChange={(e) => update("content", e.target.value)} /></label>
           <label className="grid gap-1 text-sm font-medium">URL do material complementar<Input type="url" value={form.material_url} onChange={(e) => update("material_url", e.target.value)} placeholder="https://" /></label>
           <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-medium">Nota mínima (0 a 100)<Input type="number" min={0} max={100} required value={form.passing_score} onChange={(e) => update("passing_score", Number(e.target.value))} /></label><label className="grid gap-1 text-sm font-medium">Ordem de exibição<Input type="number" min={0} required value={form.sort_order} onChange={(e) => update("sort_order", Number(e.target.value))} /></label></div>

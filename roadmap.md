@@ -1,6 +1,7 @@
 # ICATRIX PARTNERS — estado real da entrega
 
 ## Implementado no código do repositório
+- [x] Vídeo do proprietário otimizado e vinculado à aula Demonstração do produto; reprodução e pausa verificadas dentro da Universidade no computador e no celular, com armazenamento privado.
 - [x] Aplicação independente, identidade visual, páginas públicas e links de indicação.
 - [x] Autenticação, cadastro, recuperação e redefinição de senha.
 - [x] Perfis, papéis, aprovação de parceiros e administração.

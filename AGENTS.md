@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Architecture
+- University MP4s use private `partner-materials` storage with `storage://partner-materials/` references and temporary signed playback URLs; approved partners may read only published training attachments, because training media must not become public.
 - ICATRIX PARTNERS is a standalone TanStack Start + Lovable Cloud application; never integrate with or modify the main ICATRIX codebase or database, because commercial isolation is a hard business requirement.
 - Financial truth lives in PostgreSQL functions, immutable ledger rows and authenticated server functions; the browser only displays results, because client-supplied amounts are untrusted.
 - Keep roles in `user_roles` and scope every sensitive table with RLS, including team membership, because partner and leadership data must remain isolated.

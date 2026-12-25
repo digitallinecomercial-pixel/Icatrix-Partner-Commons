@@ -1,0 +1,1 @@
+CREATE POLICY training_videos_storage_read ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'partner-materials' AND (SELECT public.is_active_partner()) AND EXISTS (SELECT 1 FROM public.trainings t WHERE t.published AND t.video_url = 'storage://partner-materials/' || storage.objects.name));
