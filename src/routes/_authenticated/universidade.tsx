@@ -185,7 +185,7 @@ function Universidade() {
   }
   const update = (key: keyof TrainingForm, value: string | number | boolean) => setForm((current) => ({ ...current, [key]: value }));
   const updateQuizQuestion = (index: number, patch: Partial<AdminQuizQuestion>) => setQuizQuestions((current) => current.map((question, i) => i === index ? { ...question, ...patch } : question));
-  const moveQuizQuestion = (index: number, direction: -1 | 1) => setQuizQuestions((current) => { const target = index + direction; if (target < 0 || target >= current.length) return current; const next = [...current]; [next[index], next[target]] = [next[target], next[index]]; return next; });
+  const moveQuizQuestion = (index: number, direction: -1 | 1) => setQuizQuestions((current) => { const target = index + direction; if (target < 0 || target >= current.length) return current; const next = [...current]; [next[index], next[target]] = [next[target]!, next[index]!]; return next; });
 
   return (
     <div className="space-y-6">
