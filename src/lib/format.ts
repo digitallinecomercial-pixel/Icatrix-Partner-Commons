@@ -19,6 +19,17 @@ export const statusLabels: Record<string, string> = {
   lider_comercial: "Líder comercial", parceiro_comercial: "Parceiro comercial", cliente_indicado: "Cliente indicado",
 };
 
+export const ledgerEntryLabels: Record<string, string> = {
+  commission_earned: "Comissão recebida", commission_created: "Comissão registrada", commission_reversal: "Estorno de comissão",
+  commission_approved: "Comissão aprovada", commission_blocked: "Comissão bloqueada",
+  withdrawal_requested: "Saque solicitado", withdrawal_reserved: "Valor reservado para saque",
+  withdrawal_paid: "Saque pago", withdrawal_rejected: "Saque recusado", withdrawal_cancelled: "Saque cancelado",
+  withdrawal_released: "Valor devolvido ao saldo", adjustment: "Ajuste",
+};
+
+/** Nome em português de um lançamento do financeiro; nunca mostra o código técnico em inglês. */
+export const ledgerEntryLabel = (value: string | null | undefined) => ledgerEntryLabels[value ?? ""] ?? "Movimentação";
+
 export const label = (value: string | null | undefined) => statusLabels[value ?? ""] ?? value ?? "—";
 
 export function getErrorMessage(error: unknown) {

@@ -47,3 +47,15 @@ describe("liderança em 1 único nível", () => {
     expect(migration).not.toMatch(/process_icatrix_billing_event/);
   });
 });
+
+import { ledgerEntryLabel } from "@/lib/format";
+
+describe("nomes das movimentações do financeiro", () => {
+  it("mostra comissão e estorno em português", () => {
+    expect(ledgerEntryLabel("commission_earned")).toBe("Comissão recebida");
+    expect(ledgerEntryLabel("commission_reversal")).toBe("Estorno de comissão");
+  });
+  it("nunca mostra o código técnico de um tipo desconhecido", () => {
+    expect(ledgerEntryLabel("some_new_type")).toBe("Movimentação");
+  });
+});
