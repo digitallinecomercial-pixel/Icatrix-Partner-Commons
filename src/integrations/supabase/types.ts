@@ -431,6 +431,179 @@ export type Database = {
           },
         ]
       }
+      icatrix_billing_inbox: {
+        Row: {
+          error: string | null
+          event_type: string
+          id: string
+          payload: NonNullable<Json>
+          processed_at: string | null
+          received_at: string
+          source_event_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          error?: string | null
+          event_type: string
+          id?: string
+          payload: NonNullable<Json>
+          processed_at?: string | null
+          received_at?: string
+          source_event_id: string
+          status?: string
+        }
+        Update: {
+          error?: string | null
+          event_type?: string
+          id?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          received_at?: string
+          source_event_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      icatrix_billing_payments: {
+        Row: {
+          balance_transaction_ids: NonNullable<Json>
+          charge_ids: NonNullable<Json>
+          commission_id: string
+          created_at: string
+          currency: string
+          eligible_amount_cents: number
+          gross_amount_cents: number
+          invoice_id: string
+          net_received_cents: number
+          original_commission_amount_cents: number | null
+          original_eligible_amount_cents: number | null
+          stripe_fees_cents: number
+          tax_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          balance_transaction_ids: NonNullable<Json>
+          charge_ids: NonNullable<Json>
+          commission_id: string
+          created_at?: string
+          currency: string
+          eligible_amount_cents: number
+          gross_amount_cents: number
+          invoice_id: string
+          net_received_cents: number
+          original_commission_amount_cents?: number | null
+          original_eligible_amount_cents?: number | null
+          stripe_fees_cents: number
+          tax_cents: number
+        }
+        Update: {
+          balance_transaction_ids?: NonNullable<Json>
+          charge_ids?: NonNullable<Json>
+          commission_id?: string
+          created_at?: string
+          currency?: string
+          eligible_amount_cents?: number
+          gross_amount_cents?: number
+          invoice_id?: string
+          net_received_cents?: number
+          original_commission_amount_cents?: number | null
+          original_eligible_amount_cents?: number | null
+          stripe_fees_cents?: number
+          tax_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "icatrix_billing_payments_commission_id_fkey"
+            columns: ["commission_id"]
+            isOneToOne: false
+            referencedRelation: "commissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      icatrix_billing_refunds: {
+        Row: {
+          balance_transaction_id: string
+          charge_id: string
+          created_at: string
+          currency: string
+          event_id: string
+          gross_amount_cents: number
+          invoice_id: string
+          net_amount_cents: number
+          refund_id: string
+          reversed_amount_cents: number
+          reversed_eligible_amount_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          balance_transaction_id: string
+          charge_id: string
+          created_at?: string
+          currency: string
+          event_id: string
+          gross_amount_cents: number
+          invoice_id: string
+          net_amount_cents: number
+          refund_id: string
+          reversed_amount_cents?: number
+          reversed_eligible_amount_cents?: number
+        }
+        Update: {
+          balance_transaction_id?: string
+          charge_id?: string
+          created_at?: string
+          currency?: string
+          event_id?: string
+          gross_amount_cents?: number
+          invoice_id?: string
+          net_amount_cents?: number
+          refund_id?: string
+          reversed_amount_cents?: number
+          reversed_eligible_amount_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "icatrix_billing_refunds_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "icatrix_billing_payments"
+            referencedColumns: ["invoice_id"]
+          },
+        ]
+      }
+      icatrix_signup_inbox: {
+        Row: {
+          error: string | null
+          id: string
+          payload: NonNullable<Json>
+          processed_at: string | null
+          received_at: string
+          source_event_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          error?: string | null
+          id?: string
+          payload: NonNullable<Json>
+          processed_at?: string | null
+          received_at?: string
+          source_event_id: string
+          status?: string
+        }
+        Update: {
+          error?: string | null
+          id?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          received_at?: string
+          source_event_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
       material_downloads: {
         Row: {
           downloaded_at: string
@@ -576,6 +749,91 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "opportunities_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_financial_debts: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          id: string
+          partner_id: string
+          refund_id: string
+          resolved_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          id?: string
+          partner_id: string
+          refund_id: string
+          resolved_at?: string | null
+          status?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          id?: string
+          partner_id?: string
+          refund_id?: string
+          resolved_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_financial_debts_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_financial_debts_refund_id_fkey"
+            columns: ["refund_id"]
+            isOneToOne: true
+            referencedRelation: "icatrix_billing_refunds"
+            referencedColumns: ["refund_id"]
+          },
+        ]
+      }
+      partner_financial_holds: {
+        Row: {
+          created_at: string
+          event_id: string
+          invoice_id: string | null
+          partner_id: string
+          reason: string
+          resolved_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          invoice_id?: string | null
+          partner_id: string
+          reason: string
+          resolved_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          invoice_id?: string | null
+          partner_id?: string
+          reason?: string
+          resolved_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_financial_holds_partner_id_fkey"
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -1297,7 +1555,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_icatrix_billing_event: {
+        Args: { p_event_id: string; p_event_type: string; p_payload: Json }
+        Returns: Json
+      }
       can_access_partner: { Args: { target_user_id: string }; Returns: boolean }
+      cancel_partner_pending_withdrawals: {
+        Args: { p_partner_id: string; p_reason: string }
+        Returns: undefined
+      }
       get_admin_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       get_financial_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       get_partner_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -1311,6 +1577,11 @@ export type Database = {
         }[]
       }
       get_team_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_training_quiz: { Args: { p_training_id: string }; Returns: Json }
+      get_training_quiz_admin: {
+        Args: { p_training_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1332,6 +1603,22 @@ export type Database = {
         Args: { p_event_id: string; p_event_type: string; p_payload: Json }
         Returns: Json
       }
+      process_icatrix_billing_event: {
+        Args: { p_event_id: string; p_event_type: string; p_payload: Json }
+        Returns: Json
+      }
+      process_icatrix_billing_refund: {
+        Args: { p_event_id: string; p_inbox_id: string; p_payload: Json }
+        Returns: Json
+      }
+      process_icatrix_signup_event: {
+        Args: { p_event_id: string; p_payload: Json }
+        Returns: Json
+      }
+      record_partner_stripe_event: {
+        Args: { p_event_id: string; p_event_type: string; p_payload: Json }
+        Returns: Json
+      }
       register_referral_click: {
         Args: { p_campaign: string; p_code: string; p_visitor_token: string }
         Returns: string
@@ -1350,6 +1637,14 @@ export type Database = {
       request_withdrawal: {
         Args: { p_amount_cents: number; p_key: string; p_key_type: string }
         Returns: string
+      }
+      resolve_partner_financial_debt: {
+        Args: { p_reason: string; p_refund_id: string }
+        Returns: undefined
+      }
+      resolve_partner_financial_hold: {
+        Args: { p_event_id: string; p_reason: string }
+        Returns: undefined
       }
       review_withdrawal: {
         Args: {

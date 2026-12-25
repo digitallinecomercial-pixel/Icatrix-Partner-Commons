@@ -47,7 +47,8 @@ type Training = {
   sort_order: number;
   published: boolean;
 };
-type TrainingCard = Omit<Training, "quiz_questions"> & { quiz_questions?: AdminQuizQuestion[] };
+type TrainingCard = Omit<Training, "quiz_questions">;
+type StoredQuizQuestion = { question?: unknown; options?: unknown; correctIndex?: unknown };
 type TrainingResult = { passed: boolean; score: number };
 const blank: TrainingForm = {
   title: "", description: "", category: "Geral", duration_minutes: 10,
@@ -73,7 +74,7 @@ function Universidade() {
     queryFn: async (): Promise<TrainingCard[]> => {
       let request = supabase
         .from("trainings")
-        .select("id,slug,title,description,category,duration_minutes,video_url,content,material_url,quiz_questions,passing_score,sort_order,published")
+        .select("id,slug,title,description,category,duration_minutes,video_url,content,material_url,passing_score,sort_order,published")
         .order("sort_order");
       if (!isAdmin) request = request.eq("published", true);
       const { data, error } = await request;
@@ -130,9 +131,19 @@ function Universidade() {
     setEditing(null);
     setEditingSlug(null);
     setForm({ ...blank, sort_order: trainings.data?.length ?? 0 });
+    setQuizQuestions([]);
     setAdminOpen(true);
   }
-  function editTraining(training: TrainingCard) {
+  async function editTraining(training: TrainingCard) {
+    // The answer key is never sent with the list; administrators load it on demand.
+    const { data, error } = await supabase.rpc("get_training_quiz_admin", { p_training_id: training.id });
+    if (error) { toast.error("Não foi possível carregar a prova deste treinamento."); return; }
+    const stored = (Array.isArray(data) ? data : []) as StoredQuizQuestion[];
+    setQuizQuestions(stored.map((q) => {
+      const options = Array.isArray(q.options) ? q.options.map((o) => String(o)) : [];
+      const correct = Number(q.correctIndex);
+      return { question: typeof q.question === "string" ? q.question : "", options, correct_index: Number.isInteger(correct) && correct >= 0 && correct < options.length ? correct : 0 };
+    }));
     setEditing(training.id);
     setEditingSlug(training.slug);
     setForm({
@@ -158,12 +169,18 @@ function Universidade() {
       toast.error(parsed.error.issues[0]?.message ?? "Revise os dados do treinamento.");
       return;
     }
+    if (!parsedQuiz.success) {
+      toast.error(parsedQuiz.error.issues[0]?.message ?? "Revise as perguntas da prova.");
+      return;
+    }
     setBusy(true);
     const payload = {
       ...parsed.data,
       description: parsed.data.description,
       video_url: parsed.data.video_url || null,
       material_url: parsed.data.material_url || null,
+      // Stored with the key the server-side grader reads (correctIndex).
+      quiz_questions: parsedQuiz.data.map((q) => ({ question: q.question, options: q.options, correctIndex: q.correct_index })),
       slug: editingSlug ?? (parsed.data.title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + crypto.randomUUID().slice(0, 8)),
     };
     const result = editing
@@ -234,7 +251,7 @@ function Universidade() {
                     {!isAdmin && <><p className="mt-3 text-sm">Progresso: {p?.progress_percent ?? 0}% {p?.quiz_score != null && "· Nota " + p.quiz_score + "%"}</p>{p?.certificate_code && <p className="mt-1 text-xs">Certificado: {p.certificate_code}</p>}</>}
                     <div className="mt-4 flex flex-wrap gap-2">
                       {t.published && <Button disabled={busy} onClick={() => void openTraining(t)}>{busy ? "Carregando…" : "Abrir treinamento"}</Button>}
-                      {isAdmin && <><Button size="sm" variant="outline" onClick={() => editTraining(t)}><Pencil />Editar</Button><Button size="sm" variant="outline" onClick={() => void togglePublished(t)}><Power />{t.published ? "Despublicar" : "Publicar"}</Button></>}
+                      {isAdmin && <><Button size="sm" variant="outline" onClick={() => void editTraining(t)}><Pencil />Editar</Button><Button size="sm" variant="outline" onClick={() => void togglePublished(t)}><Power />{t.published ? "Despublicar" : "Publicar"}</Button></>}
                     </div>
                   </SectionCard>
                 );

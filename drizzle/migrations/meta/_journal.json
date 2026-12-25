@@ -99,6 +99,13 @@
       "when": 1798100000000,
       "tag": "0013_save_signup_segments",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798164592465,
+      "tag": "0014_admin_training_quiz_reader",
+      "breakpoints": true
     }
   ]
 }

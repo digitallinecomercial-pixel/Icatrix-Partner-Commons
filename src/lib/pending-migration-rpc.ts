@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 
-// Contracts from migrations 0004, 0008 and 0009. This does not install them:
-// missing functions still return the database error until migrations are applied.
+// Contracts from migrations 0004, 0008 and 0009, now applied to the database.
+// Kept so existing callers stay typed the same way.
 type PendingDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
     Functions: Database["public"]["Functions"] & {
