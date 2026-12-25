@@ -157,6 +157,7 @@ export type Database = {
           created_by: string | null
           ends_at: string | null
           id: string
+          min_active_sellers: number | null
           name: string
           percentage: number
           priority: number
@@ -172,6 +173,7 @@ export type Database = {
           created_by?: string | null
           ends_at?: string | null
           id?: string
+          min_active_sellers?: number | null
           name: string
           percentage: number
           priority?: number
@@ -186,6 +188,7 @@ export type Database = {
           created_by?: string | null
           ends_at?: string | null
           id?: string
+          min_active_sellers?: number | null
           name?: string
           percentage?: number
           priority?: number
@@ -255,6 +258,7 @@ export type Database = {
           eligible_amount_cents: number
           external_event_id: string
           id: string
+          kind: string
           occurred_at: string
           original_commission_id: string | null
           paid_at: string | null
@@ -263,8 +267,10 @@ export type Database = {
           reason: string
           referred_client_id: string | null
           rule_id: string | null
+          source_commission_id: string | null
           status: Database["public"]["Enums"]["commission_status"]
           subscription_id: string | null
+          team_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -274,6 +280,7 @@ export type Database = {
           eligible_amount_cents: number
           external_event_id: string
           id?: string
+          kind?: string
           occurred_at?: string
           original_commission_id?: string | null
           paid_at?: string | null
@@ -282,8 +289,10 @@ export type Database = {
           reason: string
           referred_client_id?: string | null
           rule_id?: string | null
+          source_commission_id?: string | null
           status?: Database["public"]["Enums"]["commission_status"]
           subscription_id?: string | null
+          team_id?: string | null
         }
         Update: {
           amount_cents?: number
@@ -292,6 +301,7 @@ export type Database = {
           eligible_amount_cents?: number
           external_event_id?: string
           id?: string
+          kind?: string
           occurred_at?: string
           original_commission_id?: string | null
           paid_at?: string | null
@@ -300,8 +310,10 @@ export type Database = {
           reason?: string
           referred_client_id?: string | null
           rule_id?: string | null
+          source_commission_id?: string | null
           status?: Database["public"]["Enums"]["commission_status"]
           subscription_id?: string | null
+          team_id?: string | null
         }
         Relationships: [
           {
@@ -333,10 +345,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "commissions_source_commission_id_fkey"
+            columns: ["source_commission_id"]
+            isOneToOne: false
+            referencedRelation: "commissions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "commissions_subscription_id_fkey"
             columns: ["subscription_id"]
             isOneToOne: false
             referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commissions_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
             referencedColumns: ["id"]
           },
         ]
@@ -1265,6 +1291,7 @@ export type Database = {
           country: string
           created_at: string
           id: string
+          invite_code: string
           leader_id: string | null
           name: string
           updated_at: string
@@ -1275,6 +1302,7 @@ export type Database = {
           country?: string
           created_at?: string
           id?: string
+          invite_code?: string
           leader_id?: string | null
           name: string
           updated_at?: string
@@ -1284,6 +1312,7 @@ export type Database = {
           country?: string
           created_at?: string
           id?: string
+          invite_code?: string
           leader_id?: string | null
           name?: string
           updated_at?: string
@@ -1564,8 +1593,14 @@ export type Database = {
         Args: { p_partner_id: string; p_reason: string }
         Returns: undefined
       }
+      create_my_team: { Args: { p_name: string }; Returns: string }
       get_admin_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_admin_teams_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_financial_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_leadership_status: { Args: Record<PropertyKey, never>; Returns: Json }
       get_partner_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       get_referral_partner: {
         Args: { p_code: string }
@@ -1577,6 +1612,13 @@ export type Database = {
         }[]
       }
       get_team_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_team_invite: {
+        Args: { p_code: string }
+        Returns: {
+          leader_name: string
+          team_name: string
+        }[]
+      }
       get_training_quiz: { Args: { p_training_id: string }; Returns: Json }
       get_training_quiz_admin: {
         Args: { p_training_id: string }
@@ -1591,6 +1633,29 @@ export type Database = {
       }
       is_active_partner: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      leadership_active_clients: {
+        Args: { p_partner: string }
+        Returns: number
+      }
+      leadership_new_sales: {
+        Args: { p_days: number; p_seller: string }
+        Returns: number
+      }
+      leadership_rate: {
+        Args: { p_active_sellers: number }
+        Returns: {
+          percentage: number
+          rule_id: string
+        }[]
+      }
+      leadership_setting: {
+        Args: { p_default: number; p_key: string }
+        Returns: number
+      }
+      leadership_team_active_sellers: {
+        Args: { p_team: string }
+        Returns: number
+      }
       manage_user_role: {
         Args: {
           p_operation: string
@@ -1634,6 +1699,7 @@ export type Database = {
         }
         Returns: string
       }
+      remove_my_team_member: { Args: { p_user_id: string }; Returns: undefined }
       request_withdrawal: {
         Args: { p_amount_cents: number; p_key: string; p_key_type: string }
         Returns: string

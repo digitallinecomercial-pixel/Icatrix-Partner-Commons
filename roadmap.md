@@ -9,6 +9,7 @@
 - [x] Administração de saques: aprovação, rejeição e registro de comprovante.
 - [x] Universidade: cursos, questionários, envio de respostas e progresso.
 - [x] Equipes, campanhas e biblioteca de materiais.
+- [x] Liderança de equipe: liberação com 10 clientes ativos, faixas de 2%/3%/5% em 1 nível, convite por link, painel do líder e visão da administração (migração 0016 aplicada).
 - [x] Perfil, exportação de dados e solicitação LGPD.
 - [x] Endpoint de webhook Stripe com validação HMAC e registro idempotente.
 - [x] Bridge autenticada para eventos de cobrança ICATRIX, isolada do produto principal.

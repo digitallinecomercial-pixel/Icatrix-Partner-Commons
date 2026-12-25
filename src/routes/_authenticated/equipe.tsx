@@ -7,6 +7,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { PageHeader, MetricCard, SectionCard, EmptyState } from "@/components/app/ui";
+import { AdminTeamsOverviewPanel, MyTeamPanel } from "@/components/app/leadership";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,10 +19,13 @@ const teamSchema = z.object({ name: z.string().trim().min(2, "Informe um nome co
 type TeamForm = z.infer<typeof teamSchema>;
 type Team = TeamForm & { id: string };
 type Person = { id: string; full_name: string; email: string; status: string };
-export const Route = createFileRoute("/_authenticated/equipe")({ component: Equipe });
+const title = "Equipe — ICATRIX PARTNERS";
+const description = "Monte e acompanhe a sua equipe de vendedores no ICATRIX PARTNERS.";
+export const Route = createFileRoute("/_authenticated/equipe")({ head: () => ({ meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }), component: Equipe });
 
 function Equipe() {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, hasRole } = useAuth();
+  const manages = isAdmin || hasRole("gerente_comercial");
   const qc = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -30,12 +34,12 @@ function Equipe() {
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [managerIds, setManagerIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const q = useQuery({ queryKey: ["team-dashboard", user?.id], enabled: !!user, queryFn: async () => {
+  const q = useQuery({ queryKey: ["team-dashboard", user?.id], enabled: !!user && manages, queryFn: async () => {
     const { data, error } = await supabase.rpc("get_team_dashboard");
     if (error) throw error;
     return data as { sellers?: number; active_sellers?: number; opportunities?: number; conversions?: number; eligible_subscriptions?: number; team_commissions_cents?: number } | null;
   } });
-  const teams = useQuery({ queryKey: ["my-teams", user?.id, isAdmin], enabled: !!user, queryFn: async () => {
+  const teams = useQuery({ queryKey: ["my-teams", user?.id, isAdmin], enabled: !!user && manages, queryFn: async () => {
     let request = supabase.from("teams").select("id,name,leader_id,active").order("name");
     if (!isAdmin) request = request.eq("active", true);
     const { data, error } = await request;
@@ -99,14 +103,18 @@ function Equipe() {
       toast.success("Equipe criada. Edite-a para vincular integrantes e gestores.");
     }
     setOpen(false);
-    await Promise.all([qc.invalidateQueries({ queryKey: ["my-teams"] }), qc.invalidateQueries({ queryKey: ["team-links"] }), qc.invalidateQueries({ queryKey: ["team-dashboard"] })]);
+    await Promise.all([qc.invalidateQueries({ queryKey: ["my-teams"] }), qc.invalidateQueries({ queryKey: ["team-links"] }), qc.invalidateQueries({ queryKey: ["team-dashboard"] }), qc.invalidateQueries({ queryKey: ["admin-teams-overview"] }), qc.invalidateQueries({ queryKey: ["leadership-status"] })]);
   }
   return <div className="space-y-6">
-    <PageHeader eyebrow="Gestão colaborativa" title="Equipe" description="Acompanhe indicadores das equipes às quais seu usuário tem acesso. O programa não remunera recrutamento nem opera em multinível." actions={isAdmin ? <Button onClick={newTeam}><Plus />Nova equipe</Button> : undefined} />
+    <PageHeader eyebrow="Gestão colaborativa" title="Equipe" description="Monte a sua equipe de vendedores e acompanhe os resultados. A comissão de liderança vale só sobre vendas reais dos vendedores diretos da sua equipe, em um único nível." actions={isAdmin ? <Button onClick={newTeam}><Plus />Nova equipe</Button> : undefined} />
+    <MyTeamPanel />
+    {isAdmin && <AdminTeamsOverviewPanel />}
+    {manages && <>
     {q.isLoading ? <p role="status">Carregando indicadores…</p> : q.error ? <p role="alert" className="text-destructive">Não foi possível consultar os indicadores da equipe.</p> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><MetricCard title="Integrantes" value={q.data?.sellers ?? "—"} icon={<Users />} /><MetricCard title="Ativos nos últimos 30 dias" value={q.data?.active_sellers ?? "—"} icon={<TrendingUp />} /><MetricCard title="Oportunidades" value={q.data?.opportunities ?? "—"} icon={<Target />} /><MetricCard title="Conversões" value={q.data?.conversions ?? "—"} icon={<Target />} /><MetricCard title="Assinaturas ativas" value={q.data?.eligible_subscriptions ?? "—"} icon={<Users />} /><MetricCard title="Comissões da equipe" value={money(q.data?.team_commissions_cents ?? 0)} icon={<Wallet />} /></div>}
-    <SectionCard title="Equipes disponíveis" description={isAdmin ? "Gerencie equipes, líderes, integrantes e gestores." : "Equipes ativas vinculadas ao seu acesso."}>
+    <SectionCard title={isAdmin ? "Gerenciar equipes manualmente" : "Equipes disponíveis"} description={isAdmin ? "Crie equipes e ajuste líderes, integrantes e gestores. Cada parceiro lidera no máximo uma equipe e participa de uma só." : "Equipes ativas vinculadas ao seu acesso."}>
       {teams.isLoading ? <p role="status">Carregando equipes…</p> : teams.error ? <p role="alert" className="text-destructive">Não foi possível carregar as equipes.</p> : teams.data?.length ? <div className="divide-y">{teams.data.map((team) => <div key={team.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{team.name}</p><p className="text-xs text-muted-foreground">{team.active ? "Ativa" : "Inativa"}</p></div>{isAdmin && <Button size="sm" variant="outline" onClick={() => editTeam(team as Team)}><Pencil />Gerenciar</Button>}</div>)}</div> : <EmptyState description={isAdmin ? "Nenhuma equipe cadastrada. Crie a primeira equipe para começar." : "Nenhuma equipe ativa foi vinculada ao seu usuário."} />}
     </SectionCard>
+    </>}
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{editing ? "Gerenciar equipe" : "Nova equipe"}</DialogTitle><DialogDescription>Defina o nome, líder e vínculos de integrantes e gestores.</DialogDescription></DialogHeader>
       <form onSubmit={save} className="grid gap-4">
         <label className="grid gap-1 text-sm font-medium">Nome da equipe<Input required maxLength={120} value={form.name} onChange={(e) => setForm((v) => ({ ...v, name: e.target.value }))} /></label>

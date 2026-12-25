@@ -73,3 +73,21 @@ export const exportOwnData = createServerFn({ method: "GET" })
     if (failure?.error) throw new Error(getErrorMessage(failure.error));
     return { exportedAt: new Date().toISOString(), profile: profile.data, opportunities: opportunities.data, activities: activities.data, commissions: commissions.data, consents: consents.data, privacyRequests: requests.data };
   });
+
+export const createMyTeam = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ name: z.string().trim().min(2).max(120) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: id, error } = await context.supabase.rpc("create_my_team", { p_name: data.name });
+    if (error) throw new Error(getErrorMessage(error));
+    return { id };
+  });
+
+export const removeTeamMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("remove_my_team_member", { p_user_id: data.userId });
+    if (error) throw new Error(getErrorMessage(error));
+    return { ok: true };
+  });

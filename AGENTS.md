@@ -35,4 +35,4 @@ use the editor.
 - Keep roles in `user_roles` and scope every sensitive table with RLS, including team membership, because partner and leadership data must remain isolated.
 - External billing enters only through authenticated public server routes with idempotent event processing, because the main product remains independent and duplicate events must not duplicate commissions.
 - Email uses Lovable managed sending and signed /lovable/email routes; keep secrets server-only and never add email queues or email SQL tables, because delivery and retries are managed by Lovable.
-
+- Leadership commissions are separate `commissions` rows (`kind = leadership`) created by database triggers from direct commissions, with tiers in `commission_rules` and thresholds in `program_settings`; never compute them in the app or inside the billing functions, because the 30% flow must stay untouched and leadership must remain single-level.
