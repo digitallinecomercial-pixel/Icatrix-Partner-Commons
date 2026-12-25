@@ -5,6 +5,10 @@ const migration = readFileSync(
   "drizzle/migrations/0012_enforce_icatrix_signup_consent_on_insert.sql",
   "utf8",
 );
+const signupReferredClientMigration = readFileSync(
+  "drizzle/migrations/0015_signup_creates_referred_client.sql",
+  "utf8",
+);
 
 describe("ICATRIX signup consent database guard", () => {
   it("protects opportunity INSERT, UPDATE and DELETE paths", () => {
@@ -21,5 +25,12 @@ describe("ICATRIX signup consent database guard", () => {
 
   it("does not grant execution of the trigger function to client roles", () => {
     expect(migration).toMatch(/REVOKE ALL ON FUNCTION public\.guard_icatrix_signup_contact_restrictions\(\) FROM PUBLIC, anon, authenticated/i);
+  });
+
+  it("registers referred_clients on ICATRIX signup with first-touch attribution and service_role-only execute", () => {
+    expect(signupReferredClientMigration).toMatch(/INSERT INTO public\.referred_clients/i);
+    expect(signupReferredClientMigration).toMatch(/'icatrix_signup'/i);
+    expect(signupReferredClientMigration).toMatch(/ON CONFLICT \(\(lower\(email\)\)\) WHERE email IS NOT NULL DO NOTHING/i);
+    expect(signupReferredClientMigration).toMatch(/REVOKE EXECUTE ON FUNCTION public\.process_icatrix_signup_event\(text,jsonb\) FROM PUBLIC, anon, authenticated/i);
   });
 });
